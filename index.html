@@ -1220,7 +1220,7 @@ function mineDrawHigh(camx,camy,px,py,inRun){const live=inRun&&G.mine;mineSlices
  kWorld(camx,camy)}
 // ---------- darkness: lantern, braziers and fire cut holes in the black
 const DKC=document.createElement('canvas'),DKG=DKC.getContext('2d');
-function lanternR(){const m=G&&G.mine;return m?62+128*clamp(m.oil/100,0,1):200}
+function lanternR(){const m=G&&G.mine;return m?62+190*Math.sqrt(clamp(m.oil/100,0,1)):200}
 function mineDark(inRun){if(SNAP)return;const DS=.5,dw=Math.ceil(W*DS),dh=Math.ceil(H*DS);if(DKC.width!==dw||DKC.height!==dh){DKC.width=dw;DKC.height=dh}const g=DKG,z=ZOOM,sx=x=>(x-cam.x)*z+W/2,sy=y=>(y-cam.y)*z+H/2;
  g.setTransform(DS,0,0,DS,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.fillStyle='rgba(3,2,2,.965)';g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';
  const hole=(x,y,r,a)=>{const X=sx(x),Y=sy(y),R0=r*z;if(X<-R0||Y<-R0||X>W+R0||Y>H+R0)return;const gr=g.createRadialGradient(X,Y,R0*.15,X,Y,R0);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(.6,`rgba(0,0,0,${a*.75})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(X-R0,Y-R0,R0*2,R0*2)};
@@ -2332,6 +2332,6 @@ function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
 {const c=mk(240,240),g=c.getContext('2d'),r=rng(77);g.fillStyle='#000';g.fillRect(0,0,240,240);g.globalCompositeOperation='destination-out';for(let i=0;i<900;i++){g.globalAlpha=.25+r()*.75;const s=r()<.9?r()*1.8+.4:r()*3+1.5;g.beginPath();g.arc(r()*240,r()*240,s,0,TAU);g.fill()}g.globalAlpha=.5;g.lineWidth=.8;g.strokeStyle='#000';for(let i=0;i<18;i++){const x=r()*240,y=r()*240,a=r()*TAU,l=6+r()*22;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}document.documentElement.style.setProperty('--grit',`url(${c.toDataURL()})`)}
 resize();toTitle();cloudInit();if(GIFT)$('tNote').textContent='+'+GIFT+' coins · a gift for your speedrun';requestAnimationFrame(frame);
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261127013642').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261127021314').catch(()=>{}));</script>
 </body>
 </html>

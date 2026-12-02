@@ -55,5 +55,8 @@ localStorage, then same-origin `/ws` when the page itself came from localhost or
 address, and otherwise `wss://rigor.reem.dev/ws`. So the GitHub Pages copy reaches the PC,
 and the PC's own mirror serves LAN players without any configuration.
 
-Behind Cloudflare: add `rigor.reem.dev` as a public hostname on the tunnel pointing at
-`http://localhost:3010`. WebSockets need to be on for the zone (they are by default).
+Behind Cloudflare: `rigor.reem.dev` is route 4 on the `reemlab` tunnel, pointing at
+`http://localhost:3010`, so `https://rigor.reem.dev/health` and `wss://rigor.reem.dev/ws`
+answer from anywhere. No Access policy sits in front of it — guests have to reach a lobby
+without signing in to anything. `server/cf-setup.ps1` can rebuild that route through the
+API if it is ever lost (it prints a plan and changes nothing without `-Apply`).

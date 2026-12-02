@@ -51,7 +51,9 @@ How it fits together:
   (hold **V** on a keyboard for push-to-talk, long-press the button to leave
   voice). Whoever is talking shows as a chip above it. The audio never touches the
   server. The browser only hands out a microphone over https or localhost, so the
-  plain-http LAN mirror has voice greyed out.
+  plain-http LAN mirror has voice greyed out. The button and the dot beside each
+  rider say what the link is doing — waiting, connecting, live, or failed — and a
+  failed one can be tapped to try again; `MP.voice.diag()` prints the lot.
 - **Going down instead of dying.** A downed rider bleeds out for 45 s; a mate standing over
   them for a few seconds brings them back on half health. When the whole posse is down the
   run ends — no solo revive minigame in co-op.
@@ -81,6 +83,34 @@ pwsh -NoProfile -File server\install-autostart.ps1
 
 It runs `server/autostart.ps1` at logon and every two minutes, which starts the server only
 when nothing is listening on :3010. Log: `%LOCALAPPDATA%\ReemLab\rigor-server.log`.
+
+### Voice chat needs a relay on mobile
+
+Riders find each other with STUN, which is enough on ordinary home broadband:
+both sides learn their public address and punch a hole straight through. It is
+not enough on most mobile networks. Carrier-grade NAT gives every connection a
+different outside port, so there is no hole to punch, ICE sits in `checking`
+and the call stays silent — the game says *No voice with <name> · these two
+networks need a relay* after fifteen seconds rather than retrying in silence.
+
+The cure is a TURN server, which the lobby server hands out at `/api/ice`.
+Cloudflare Realtime has a free TURN tier; make a key at **dash.cloudflare.com →
+Realtime → TURN** and then:
+
+```powershell
+pwsh -NoProfile -File server\set-turn.ps1 -CloudflareKeyId <id> -CloudflareToken <token>
+```
+
+or point it at a TURN server of your own:
+
+```powershell
+pwsh -NoProfile -File server\set-turn.ps1 -Url turn:host:3478 -User me -Pass secret
+```
+
+Either way the credentials land in `server\.env`, which git ignores, and the
+script restarts the server and checks `/api/ice` reports `"turn": true`.
+`-Clear` takes them out again. Without any of this the game falls back to
+STUN-only and everything else keeps working exactly as before.
 
 ### Where the client looks for it
 

@@ -13,6 +13,18 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const { Rooms, MAX_PLAYERS } = require('./rooms.js');
+const { iceConfig, STUN } = require('./ice.js');
+
+// server/.env, if it is there: KEY=value a line, # for comments. It holds the
+// TURN credentials, so it is kept out of git and never logged.
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/)) {
+    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
+    if (!m || line.trim().startsWith('#')) continue;
+    if (process.env[m[1]] === undefined) process.env[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
+  }
+  console.log('[env] read server/.env');
+} catch (e) { /* no .env is the normal case */ }
 
 const PORT = +(process.env.PORT || 3010);
 const HOST = process.env.BIND || '';                 // '' = every interface, IPv4 and IPv6
@@ -81,6 +93,11 @@ const server = http.createServer((req, res) => {
   }
   if (u === '/api/lobbies' || u.startsWith('/api/lobbies?')) {
     return sendJSON(res, 200, { ok: true, proto: PROTO, max: MAX_PLAYERS, lobbies: rooms.publicList() });
+  }
+  if (u === '/api/ice' || u.startsWith('/api/ice?')) {
+    return iceConfig()
+      .then(c => sendJSON(res, 200, c))
+      .catch(() => sendJSON(res, 200, { ok: true, turn: false, ttl: 300, iceServers: [{ urls: STUN }] }));
   }
   serveFile(req, res, u);
 });

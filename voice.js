@@ -23,15 +23,40 @@ const secure = window.isSecureContext !== false;
 const canVoice = !!(RTC && secure && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const why = !RTC ? 'no WebRTC here' : !secure ? 'voice needs https' : !canVoice ? 'no microphone here' : '';
 
-const ICE = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+// STUN gets two riders talking directly on most home broadband. It is not
+// enough on a lot of mobile networks: carrier-grade NAT hands every connection
+// a different outside port, so there is no hole to punch and the call sits
+// there silent. That needs a TURN relay, which the lobby server hands out at
+// /api/ice when one is configured. Falling back to plain STUN keeps voice
+// working wherever it already did.
+let ICE = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
 ];
-// A TURN server can be dropped in for riders behind a strict NAT:
+let haveTurn = false, iceAt = 0;
+// A TURN server can also be pinned by hand:
 //   localStorage['rm.voice.turn'] = JSON.stringify({urls:'turn:host:3478',username:'u',credential:'p'})
-try {
-  const t = JSON.parse(localStorage.getItem('rm.voice.turn') || 'null');
-  if (t && t.urls) ICE.push(t);
-} catch (e) {}
+function localTurn() {
+  try {
+    const t = JSON.parse(localStorage.getItem('rm.voice.turn') || 'null');
+    return t && t.urls ? t : null;
+  } catch (e) { return null; }
+}
+async function loadIce() {
+  const mine = localTurn();
+  if (mine) { ICE = [ICE[0], mine]; haveTurn = true; return; }
+  if (haveTurn && Date.now() - iceAt < 6 * 3600e3) return;   // credentials still good
+  if (!MP.httpBase) return;
+  try {
+    const r = await fetch(MP.httpBase() + '/api/ice', { cache: 'no-store' });
+    const j = await r.json();
+    if (j && j.iceServers && j.iceServers.length) {
+      ICE = j.iceServers;
+      haveTurn = !!j.turn;
+      iceAt = Date.now();
+      log('ice servers', ICE.length, haveTurn ? 'with TURN' : 'STUN only');
+    }
+  } catch (e) { log('no ice config from the server', e); }
+}
 
 const MIC = {
   channelCount: 1,
@@ -57,13 +82,22 @@ function peer(pid) {
   let p = V.peers.get(pid);
   if (p) return p;
   const pc = new RTC({ iceServers: ICE, bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require' });
-  p = { pid: pid, pc: pc, state: 'connecting', audio: null, an: null, src: null, making: false, polite: me() > pid };
+  p = { pid: pid, pc: pc, state: 'connecting', audio: null, an: null, src: null, making: false, polite: me() > pid, t0: Date.now(), tries: 0 };
 
   pc.onicecandidate = e => { if (e.candidate) MP.vsend(pid, { t: 'ice', c: e.candidate.toJSON() }); };
   pc.onconnectionstatechange = () => {
     const s = pc.connectionState;
     p.state = s === 'connected' ? 'live' : s === 'failed' ? 'failed' : s === 'closed' ? 'off' : 'connecting';
-    if (s === 'failed') { log('peer', pid, 'failed, retrying'); closePeer(pid); if (V.on) hail(pid); }
+    if (s === 'connected') p.tries = 0;
+    // A failed link used to be torn down and rebuilt forever, in silence. Try
+    // an ICE restart, then a fresh connection, then say out loud that these two
+    // networks will not talk to each other.
+    if (s === 'failed' && V.on) {
+      p.tries = (p.tries || 0) + 1;
+      if (p.tries === 1 && !p.polite) { log('peer', pid, 'failed: restarting ice'); try { pc.restartIce(); } catch (e) {} offer(p); }
+      else if (p.tries <= 3) { log('peer', pid, 'failed: rebuilding'); const n = p.tries; closePeer(pid); const q = peer(pid); q.tries = n; hail(pid); }
+      else giveUp(pid);
+    }
     paint();
   };
   pc.ontrack = e => {
@@ -115,14 +149,33 @@ function hear(p, stream) {
     const a = new Audio();
     a.autoplay = true;
     a.playsInline = true;
+    a.setAttribute('playsinline', '');
     a.volume = 1;
+    // Safari on iOS will not play an element that is not in the page, and an
+    // element it never sees is an element it never unblocks either.
+    a.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    try { document.body.appendChild(a); } catch (e) {}
     p.audio = a;
   }
   p.audio.srcObject = stream;
-  const go = p.audio.play();
-  if (go && go.catch) go.catch(e => log('playback blocked', e));
+  start(p);
   watch(p, stream);
 }
+
+function start(p) {
+  if (!p.audio) return;
+  const go = p.audio.play();
+  if (go && go.catch) go.catch(e => { V.blocked = true; log('playback blocked', e); paint(); });
+}
+
+// Any tap is a gesture, and a gesture is what the browser was holding out for.
+addEventListener('pointerdown', () => {
+  if (V.ac && V.ac.state === 'suspended') { try { V.ac.resume(); } catch (e) {} }
+  if (!V.blocked) return;
+  V.blocked = false;
+  for (const p of V.peers.values()) start(p);
+  paint();
+}, true);
 
 // ---------------------------------------------------------------- speaking
 function ctx() {
@@ -171,7 +224,7 @@ function meter() {
   if (V.talk.size !== was || V.talk.size) paintHud();
   // the run starts and ends without a screen change, so keep the in-game
   // button in step from here rather than hoping for a repaint
-  if ((V.tick = (V.tick || 0) + 1) % 20 === 0) paint();
+  if ((V.tick = (V.tick || 0) + 1) % 20 === 0) { paint(); watchdog(); }
   meterT = requestAnimationFrame(meter);
 }
 
@@ -195,11 +248,65 @@ function hail(pid) {
   MP.vsend(pid, { t: 'hi' });                  // no connection until they answer
 }
 
+// How the voice link is doing overall, for the button and the dots.
+function linkState() {
+  if (!V.on) return 'off';
+  let any = false, live = false, bad = true;
+  for (const p of V.peers.values()) {
+    if (p.state === 'off') continue;
+    any = true;
+    if (p.state === 'live') { live = true; bad = false; }
+    else if (!p.gaveUp) bad = false;
+  }
+  if (!any) return 'alone';
+  return live ? 'live' : bad ? 'failed' : 'connecting';
+}
+
+// Every route between these two networks has been tried. Rather than retry in
+// silence for ever, say so once and point at the thing that fixes it.
+function giveUp(pid) {
+  const p = V.peers.get(pid);
+  if (!p || p.gaveUp) { paint(); return; }
+  p.gaveUp = 1;
+  const who = MP.vname ? MP.vname(pid) : 'them';
+  const msg = haveTurn
+    ? 'Your networks will not carry it'
+    : 'These two networks need a relay';
+  if (!V.said) {
+    V.said = 1;
+    try { banner('No voice with ' + who, msg); } catch (e) {}
+    try { if (typeof toastCoop === 'function') toastCoop('No voice with ' + who + ' — ' + msg); } catch (e) {}
+  }
+  log('gave up on voice with', pid, msg);
+  paint();
+}
+
+// ICE can sit in 'checking' for half a minute before the browser calls it
+// failed, and three goes at that is a couple of minutes of silence with no
+// explanation. Say something after fifteen seconds; keep trying underneath.
+function watchdog() {
+  if (!V.on) return;
+  for (const [pid, p] of V.peers) {
+    if (p.state === 'live') { if (p.gaveUp) { p.gaveUp = 0; paint(); } continue; }
+    if (!p.gaveUp && Date.now() - (p.t0 || 0) > 15000) giveUp(pid);
+  }
+}
+
+// Tear the links down and build them again from scratch.
+function retry() {
+  if (!V.on) return;
+  V.said = 0;
+  for (const pid of [...V.peers.keys()]) closePeer(pid);
+  for (const pid of MP.vroster()) hail(pid);
+  paint();
+}
+
 async function join() {
   if (!canVoice) { V.err = why; paint(); return; }
   if (V.on || V.joining) return;
-  V.joining = true; V.err = '';
+  V.joining = true; V.err = ''; V.said = 0;
   paint();
+  await loadIce();
   try {
     await mic();
   } catch (e) {
@@ -230,7 +337,7 @@ function closePeer(pid) {
   const p = V.peers.get(pid);
   if (!p) return;
   try { p.pc.close(); } catch (e) {}
-  if (p.audio) { p.audio.srcObject = null; p.audio = null; }
+  if (p.audio) { p.audio.srcObject = null; if (p.audio.remove) p.audio.remove(); p.audio = null; }
   V.peers.delete(pid);
   V.talk.delete(pid);
 }
@@ -293,6 +400,11 @@ function label() {
   if (V.err) return V.err;
   if (V.joining) return 'Voice…';
   if (!V.on) return 'Voice';
+  const s = linkState();
+  if (s === 'failed') return 'Voice failed · retry';
+  if (V.blocked) return 'Tap to hear';
+  if (s === 'alone') return V.muted ? 'Unmute' : 'Mic on · waiting';
+  if (s === 'connecting') return 'Connecting…';
   return V.muted ? 'Unmute' : 'Mute';
 }
 
@@ -306,10 +418,13 @@ function paint() {
   const m = $('micBtn');
   if (m) {
     const show = MP.on && canVoice && (typeof mode === 'undefined' || mode === 'play');
+    const s = linkState();
     m.style.display = show ? 'flex' : 'none';
-    m.className = !V.on ? 'off' : V.muted ? 'muted' : 'live';
-    m.textContent = !V.on ? '🎙' : V.muted ? '🔇' : '🎙';
-    m.setAttribute('aria-label', !V.on ? 'Join voice chat' : V.muted ? 'Unmute' : 'Mute');
+    m.className = !V.on ? 'off' : s === 'failed' ? 'bad' : V.muted ? 'muted' : s === 'live' ? 'live' : 'wait';
+    m.textContent = !V.on ? '🎙' : s === 'failed' ? '⚠' : V.muted ? '🔇' : '🎙';
+    m.setAttribute('aria-label', !V.on ? 'Join voice chat'
+      : s === 'failed' ? 'Voice could not connect — tap to try again'
+      : V.muted ? 'Unmute' : 'Mute');
   }
 }
 
@@ -317,9 +432,12 @@ function paintDots() {
   const dots = document.querySelectorAll('#coopPlayers .vdot');
   for (const d of dots) {
     const pid = +d.getAttribute('data-pid');
-    const inVoice = pid === me() ? V.on : (V.peers.has(pid) && V.peers.get(pid).state !== 'off');
-    d.className = 'vdot' + (inVoice ? ' in' : '') + (V.talk.has(pid) ? ' talk' : '');
-    d.title = inVoice ? (V.talk.has(pid) ? 'talking' : 'in voice') : 'not in voice';
+    const p = V.peers.get(pid);
+    const st = pid === me() ? (V.on ? 'live' : 'off') : p ? p.state : 'off';
+    d.className = 'vdot' + (st === 'live' ? ' in' : st === 'failed' ? ' bad' : st === 'connecting' ? ' wait' : '') + (V.talk.has(pid) ? ' talk' : '');
+    d.title = st === 'live' ? (V.talk.has(pid) ? 'talking' : 'in voice')
+      : st === 'failed' ? 'voice could not connect'
+      : st === 'connecting' ? 'connecting…' : 'not in voice';
   }
 }
 
@@ -334,11 +452,16 @@ function paintHud() {
 }
 
 function wire() {
+  const tap = () => {
+    if (!V.on) return join();
+    if (linkState() === 'failed') return retry();
+    setMute(!V.muted);
+  };
   const b = $('coopVoice');
-  if (b) b.onclick = () => { if (!V.on) join(); else setMute(!V.muted); };
+  if (b) b.onclick = tap;
   const m = $('micBtn');
   if (m) {
-    m.onclick = e => { e.preventDefault(); if (!V.on) join(); else setMute(!V.muted); };
+    m.onclick = e => { e.preventDefault(); tap(); };
     // a long press leaves voice altogether
     let t = 0;
     m.addEventListener('pointerdown', () => { t = setTimeout(() => { t = 0; stop(); }, 700); });
@@ -363,7 +486,10 @@ addEventListener('keyup', e => { if (e.code === 'KeyV' && V.ptt) { V.ptt = 0; se
 MP.voice = {
   can: canVoice,
   why: why,
-  toggle: () => { if (!V.on) join(); else setMute(!V.muted); },
+  toggle: () => { if (!V.on) join(); else if (linkState() === 'failed') retry(); else setMute(!V.muted); },
+  retry: retry,
+  link: linkState,
+  get turn() { return haveTurn; },
   signal: signal,
   sync: sync,
   stop: stop,
@@ -403,6 +529,21 @@ MP.voice = {
   },
   speaking: pid => V.talk.has(pid),
   peers: () => [...V.peers.keys()],
+  // one object to read out when somebody says voice is not working
+  diag: async () => {
+    const out = {
+      can: canVoice, why: why, on: V.on, muted: V.muted, err: V.err,
+      link: linkState(), blocked: !!V.blocked, turn: haveTurn,
+      ice: ICE.map(s => [].concat(s.urls).join(',')),
+      mic: !!(V.stream && V.stream.getAudioTracks().length),
+      roster: MP.vroster ? MP.vroster() : [], peers: {},
+    };
+    for (const [pid, p] of V.peers) {
+      out.peers[pid] = { state: p.state, tries: p.tries || 0, ice: p.pc.iceConnectionState };
+      try { out.peers[pid].stats = await MP.voice.stats(pid); } catch (e) {}
+    }
+    return out;
+  },
 };
 log('voice layer ready', canVoice ? 'ok' : 'unsupported here');
 })();

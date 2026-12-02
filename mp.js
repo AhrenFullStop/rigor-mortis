@@ -1395,6 +1395,7 @@ setInterval(() => {
 
 // --------------------------------------------------- hooks for voice.js
 // Optional layer: if voice.js never loads, none of this is ever called.
+MP.httpBase = () => httpBase;
 MP.vsend = (to, v) => { if (NET.code) ev(to, { k: 'v', v: v }); };
 MP.vroster = () => NET.players.filter(p => !p.away && p.pid !== NET.pid).map(p => p.pid);
 MP.vname = pid => { const p = NET.players.find(x => x.pid === pid); return p ? p.name : 'Rider'; };

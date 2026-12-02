@@ -192,10 +192,23 @@ function watch(p, stream) {
   const ac = ctx();
   if (!ac || !stream.getAudioTracks().length) return;
   try {
-    p.src = ac.createMediaStreamSource(stream);
+    // Two things that both have to be right, or the talking light never comes
+    // on for anybody but you:
+    //  - the <audio> element has already claimed this stream, and Chrome hands
+    //    Web Audio silence for a remote stream that something else is playing,
+    //    so the analyser gets its own clone;
+    //  - the graph is pulled from the destination, so an analyser hanging off
+    //    the end with nothing after it is never rendered. A gain of zero puts
+    //    it in the path without making a sound.
+    p.anStream = stream.clone();
+    p.src = ac.createMediaStreamSource(p.anStream);
     p.an = ac.createAnalyser();
     p.an.fftSize = 512;
-    p.src.connect(p.an);                       // analyser only: output goes through the element
+    p.sink = ac.createGain();
+    p.sink.gain.value = 0;
+    p.src.connect(p.an);
+    p.an.connect(p.sink);
+    p.sink.connect(ac.destination);
   } catch (e) { log('no analyser for', p.pid, e); }
 }
 
@@ -238,7 +251,11 @@ async function mic() {
       V.msrc = ac.createMediaStreamSource(V.stream);
       V.an = ac.createAnalyser();
       V.an.fftSize = 512;
+      V.msink = ac.createGain();
+      V.msink.gain.value = 0;                  // heard by nobody, but it keeps the graph running
       V.msrc.connect(V.an);
+      V.an.connect(V.msink);
+      V.msink.connect(ac.destination);
     } catch (e) { log('no local analyser', e); }
   }
   return V.stream;
@@ -338,6 +355,9 @@ function closePeer(pid) {
   if (!p) return;
   try { p.pc.close(); } catch (e) {}
   if (p.audio) { p.audio.srcObject = null; if (p.audio.remove) p.audio.remove(); p.audio = null; }
+  if (p.anStream) { for (const t of p.anStream.getTracks()) t.stop(); p.anStream = null; }
+  try { p.src && p.src.disconnect(); p.an && p.an.disconnect(); p.sink && p.sink.disconnect(); } catch (e) {}
+  p.src = p.an = p.sink = null;
   V.peers.delete(pid);
   V.talk.delete(pid);
 }

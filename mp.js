@@ -38,7 +38,7 @@ const httpBase = URL_WS.replace(/^ws/, 'http').replace(/\/ws$/, '');
 const NET = {
   ws: null, state: 'off', pid: -1, host: false, code: '', max: 4,
   players: [], loads: {}, err: '', rtt: 0, seed: 0, map: 0, phase: 'lobby',
-  name: '', pingT: 0, pingS: 0, lastSnap: 0, sess: '', resuming: 0,
+  name: '', pingT: 0, pingS: 0, lastSnap: 0, sess: '', resuming: 0, vote: -1,
 };
 MP.net = NET;
 
@@ -152,6 +152,7 @@ function onMsg(m) {
       if (typeof m.map === 'number') NET.map = m.map;
       if (NET.host && NET.phase !== 'run') NET.map = SV.map;
       NET.resuming = 0;
+      NET.vote = -1; centredOn = -1;
       keepSeat();
       NET.loads = {};
       sendLoad();
@@ -166,6 +167,8 @@ function onMsg(m) {
       if (NET.code) keepSeat();                    // the hold runs from the drop, not from the join
       if (MP.voice) MP.voice.sync();
       if (typeof m.map === 'number' && !NET.host) NET.map = m.map;
+      const mine = NET.players.find(p => p.pid === NET.pid);
+      if (mine && typeof mine.vote === 'number') NET.vote = mine.vote;
       renderCoop();
       break;
     case 'lobbies': paintList(m.lobbies || []); break;
@@ -317,7 +320,7 @@ function renderCoop() {
   }
 
   renderCoopMaps();
-  $('coopMapH').textContent = NET.host ? 'Ground (your pick)' : 'Ground';
+  $('coopMapH').textContent = NET.host ? 'Ground (your pick)' : 'Ground (tap to vote)';
 
   const pr = $('coopPrivRow');
   if (pr) {
@@ -342,6 +345,19 @@ function renderCoop() {
   $('coopHint').textContent = NET.host
     ? (NET.players.length < 2 ? 'Waiting for riders to join…' : allReady ? 'Everyone is ready. Ride out.' : 'Waiting on the others to ready up.')
     : (me && me.ready ? 'Ready. The host starts the run.' : 'Hit ready when you are set.');
+
+  // The host is the one who can act on a vote, so tell them when the posse is
+  // leaning somewhere else. Their own map always has their own hand up, so a
+  // tie is already the others outnumbering them.
+  if (NET.host && NET.players.length > 1) {
+    const votes = mapVotes();
+    let lead = -1;
+    for (let i = 0; i < votes.length; i++)
+      if (i !== NET.map && votes[i].length && (lead < 0 || votes[i].length > votes[lead].length)) lead = i;
+    if (lead >= 0 && votes[lead].length >= votes[NET.map].length)
+      $('coopHint').textContent = (votes[lead].length === 1 ? votes[lead][0].name + ' wants ' : votes[lead].length + ' riders want ')
+        + MAPS[lead].name + ' — tap it to switch.';
+  }
 
   const away = NET.players.filter(p => p.away);
   if (away.length) {
@@ -370,11 +386,41 @@ function renderCoop() {
   mk('Leave', '', () => { send({ t: 'leave' }); if (MP.voice) MP.voice.stop(); forgetSeat(); NET.code = ''; NET.players = []; renderCoop(); });
 }
 
+// Everyone gets a say in where the posse rides. The host's pick is still the
+// one that starts - a vote is a show of hands, not a veto - but it is on every
+// screen, so nobody has to say "can we do Boot Hill" into a chat that is not
+// there. The host does not vote separately: the map they have picked is their
+// say in it, which is what the server reports for them.
+function myVote() { return NET.host ? NET.map : NET.vote; }
+function mapVotes() {
+  const out = MAPS.map(() => []);
+  for (const p of NET.players) {
+    const v = p.pid === NET.pid ? myVote() : (typeof p.vote === 'number' ? p.vote : -1);
+    if (v >= 0 && v < out.length) out[v].push(p);
+  }
+  return out;
+}
+function voteChips(rows) {
+  if (!rows.length) return '';
+  const who = rows.map(p => {
+    const ld = NET.loads[p.pid];
+    const ch = (ld && ld.char) || p.char || 'gunslinger';
+    const por = CHARS[ch] ? heroPortrait(ch, 26).url : '';
+    return '<img src="' + por + '" alt="" title="' + esc(p.name) + '">';
+  }).join('');
+  const names = rows.length === 1 ? esc(rows[0].name) + ' wants this'
+    : rows.length === NET.players.length ? 'the whole posse wants this'
+    : rows.length + ' riders want this';
+  return '<div class="mvote">' + who + '<b>' + names + '</b></div>';
+}
+
 // The lobby uses the same card carousel as "Choose your ground", so picking a
 // map in co-op looks and feels like picking one on your own.
+let centredOn = -1;
 function renderCoopMaps() {
   const L = $('coopMapRow'), D = $('coopMapDots');
   if (!L) return;
+  const votes = mapVotes();
   L.innerHTML = '';
   MAPS.forEach((M, i) => {
     const un = !!SV.maps[i];
@@ -383,26 +429,37 @@ function renderCoopMaps() {
     d.style.setProperty('--a', M.pal.hi);
     d.style.setProperty('--b', M.pal.lo);
     const best = SV.best[i] ? 'Best ' + fmtT(SV.best[i]) : '';
-    const tag = i === NET.map ? '<span>' + (NET.host ? 'Your pick' : "Host's pick") + '</span>' : (best ? '<span>' + best + '</span>' : '');
+    const tag = i === NET.map ? '<span>' + (NET.host ? 'Your pick' : "Host's pick") + '</span>'
+      : i === myVote() ? '<span class="mine">Your vote</span>'
+      : (best ? '<span>' + best + '</span>' : '');
     d.innerHTML =
       '<div class="mthumb" id="cmt' + i + '"' + (THUMB[i] ? ' style="background-image:url(' + THUMB[i] + ')"' : '') + '>' +
       (un ? '' : '<div class="mlockic">🔒</div>') +
       '<div class="mname"><b>' + M.name + '</b>' + tag + '</div></div>' +
-      '<div class="mbody"><div class="mdesc">' + M.desc + '</div>' +
+      '<div class="mbody">' + voteChips(votes[i]) + '<div class="mdesc">' + M.desc + '</div>' +
       (un ? '<div class="tags"><span>Enemy HP ×' + M.hp + '</span><span>Coins ×' + M.gold + '</span><span>XP ×' + M.xp + '</span></div>'
           : '<div class="lock">' + (NET.host ? 'Locked — buy it in Choose your ground' : 'You do not own this one; you can still ride it') + '</div>') +
       '</div>';
     d.onclick = () => {
-      centreMap(i);
-      if (!NET.host || !un || i === NET.map) return;
-      NET.map = i;
-      send({ t: 'setup', map: i });
-      renderCoopMaps();
+      centredOn = i; centreMap(i);
+      if (NET.host) {                              // the host picking IS the host voting
+        if (!un || i === NET.map) return;
+        NET.map = i;
+        send({ t: 'setup', map: i });
+      } else {
+        NET.vote = NET.vote === i ? -1 : i;        // tapping your own vote takes it back
+        send({ t: 'me', vote: NET.vote });
+      }
+      renderCoop();
     };
     L.appendChild(d);
   });
   if (D) D.innerHTML = MAPS.map((M, i) => '<i class="' + (i === NET.map ? 'on' : '') + '"></i>').join('');
-  centreMap(NET.map, true);
+  // A lobby update lands whenever somebody readies up or their ping moves, and
+  // scrolling the carousel back to the host's map every time made it impossible
+  // to look anywhere else. Only move when the map you are following changes.
+  const focus = myVote() >= 0 ? myVote() : NET.map;
+  if (focus !== centredOn) { centredOn = focus; centreMap(focus, true); }
 }
 
 function centreMap(i, jump) {

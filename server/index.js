@@ -228,6 +228,7 @@ function onText(c, m) {
       if (m.name !== undefined) c.name = cleanName(m.name);
       if (m.char !== undefined) c.char = String(m.char).slice(0, 24);
       if (m.ready !== undefined) c.ready = !!m.ready;
+      if (m.vote !== undefined) c.vote = typeof m.vote === 'number' ? m.vote | 0 : -1;
       if (!c.room) return;                           // name noted; nothing to broadcast yet
       c.room.touched = Date.now();
       c.room.broadcast(c.room.lobbyState());

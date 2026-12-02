@@ -46,7 +46,7 @@ class Room {
   // loadout when they come back.
   park(conn) {
     this.away.set(conn.pid, {
-      pid: conn.pid, name: conn.name, char: conn.char, ready: !!conn.ready,
+      pid: conn.pid, name: conn.name, char: conn.char, ready: !!conn.ready, vote: conn.vote,
       sess: conn.sess, cid: conn.cid, at: Date.now(), run: this.phase === 'run',
     });
     this.players.delete(conn.pid);
@@ -67,6 +67,7 @@ class Room {
     conn.name = seat.name;
     conn.char = seat.char;
     conn.ready = seat.ready;
+    conn.vote = seat.vote;
     this.add(conn, pid);
     return true;
   }
@@ -80,12 +81,17 @@ class Room {
     this.players.delete(pid);
     this.touched = Date.now();
   }
+  // -1 is no vote yet. The host does not vote separately: the map they have
+  // chosen is their say in it, so the tally always shows where they stand.
+  voteOf(p) { return p.pid === this.hostPid ? this.map : (typeof p.vote === 'number' ? p.vote : -1); }
   list() {
     const rows = [...this.players.values()].map(c => ({
       pid: c.pid, name: c.name, char: c.char, ready: !!c.ready, host: c.pid === this.hostPid, rtt: c.rtt | 0,
+      vote: this.voteOf(c),
     }));
     for (const s of this.away.values()) {
-      rows.push({ pid: s.pid, name: s.name, char: s.char, ready: s.ready, host: s.pid === this.hostPid, rtt: 0, away: true });
+      rows.push({ pid: s.pid, name: s.name, char: s.char, ready: s.ready, host: s.pid === this.hostPid, rtt: 0, away: true,
+        vote: this.voteOf(s) });
     }
     return rows.sort((a, b) => a.pid - b.pid);
   }

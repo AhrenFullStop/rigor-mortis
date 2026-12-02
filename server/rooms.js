@@ -47,14 +47,21 @@ class Room {
   park(conn) {
     this.away.set(conn.pid, {
       pid: conn.pid, name: conn.name, char: conn.char, ready: !!conn.ready,
-      sess: conn.sess, at: Date.now(),
+      sess: conn.sess, cid: conn.cid, at: Date.now(), run: this.phase === 'run',
     });
     this.players.delete(conn.pid);
     this.touched = Date.now();
   }
+  // The seat this device already owns here, if any.
+  seatOf(conn) {
+    if (!conn.cid) return null;
+    for (const s of this.away.values()) if (s.cid === conn.cid) return s;
+    return null;
+  }
   unpark(conn, pid, sess) {
     const seat = this.away.get(pid);
-    if (!seat || !sess || seat.sess !== sess) return false;
+    const mine = seat && conn.cid && seat.cid === conn.cid;
+    if (!seat || (!mine && (!sess || seat.sess !== sess))) return false;
     if (this.players.has(pid)) return false;
     this.away.delete(pid);
     conn.name = seat.name;
@@ -90,7 +97,7 @@ class Room {
     };
   }
   lobbyState() {
-    return { t: 'lobby', code: this.code, map: this.map, phase: this.phase, host: this.hostPid, players: this.list(), max: MAX_PLAYERS };
+    return { t: 'lobby', code: this.code, map: this.map, phase: this.phase, host: this.hostPid, players: this.list(), max: MAX_PLAYERS, pub: this.public };
   }
   broadcast(msg, exceptPid) {
     const s = typeof msg === 'string' ? msg : JSON.stringify(msg);
@@ -146,7 +153,17 @@ class Rooms {
       room = this.rooms.get(code);
     }
     if (!room) return { err: 'nf', msg: 'No lobby with that code' };
-    if (room.phase === 'run') return { err: 'started', msg: 'That run already started' };
+
+    // Same device as a seat we are holding? Give that seat back, whatever the
+    // phase: this is somebody coming back, not a second rider.
+    const held = room.seatOf(conn);
+    if (held && room.unpark(conn, held.pid, held.sess)) {
+      this.log(`room ${room.code}: ${conn.name} took their seat (pid ${held.pid}) back`);
+      return { room, back: true };
+    }
+    // A live socket with the same id is somebody's second tab, not a ghost:
+    // give it its own seat. (Dropping it here could take the host with it, and
+    // the keepalive clears a genuinely dead socket on its own anyway.)
     const pid = room.freePid();
     if (pid < 0) return { err: 'full', msg: 'That lobby is full' };
     room.add(conn, pid);
@@ -163,6 +180,10 @@ class Rooms {
     room.broadcast({ t: 'back', pid: conn.pid });
     room.broadcast(room.lobbyState());
     return { room };
+  }
+  runOver(room) {
+    const now = Date.now();
+    for (const seat of room.away.values()) { seat.run = false; seat.at = now; }
   }
   publicList() {
     const out = [];
@@ -181,7 +202,7 @@ class Rooms {
     if (!room) return;
     conn.room = null;
     if (!room.players.get(conn.pid) || room.players.get(conn.pid) !== conn) return;
-    if (soft && room.phase === 'lobby' && conn.sess) {
+    if (soft && conn.sess && (room.phase === 'lobby' || (room.phase === 'run' && conn.pid !== room.hostPid))) {
       room.park(conn);
       room.broadcast({ t: 'away', pid: conn.pid });
       room.broadcast(room.lobbyState());
@@ -208,6 +229,7 @@ class Rooms {
     const now = Date.now();
     for (const r of [...this.rooms.values()]) {
       for (const seat of [...r.away.values()]) {
+        if (r.phase === 'run' && seat.run) continue;   // held for the whole run: come back any time
         if (now - seat.at <= GRACE_MS) continue;
         r.away.delete(seat.pid);
         if (seat.pid === r.hostPid) {

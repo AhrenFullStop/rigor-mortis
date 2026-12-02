@@ -57,7 +57,7 @@ function serveFile(req, res, urlPath) {
   if (full.startsWith(path.join(ROOT, 'server'))) { res.writeHead(404).end('not found'); return; }
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404).end('not found'); return; }
-    const noCache = ext === '.html' || rel.endsWith('sw.js') || rel.endsWith('mp.js');
+    const noCache = ext === '.html' || rel.endsWith('sw.js') || rel.endsWith('mp.js') || rel.endsWith('voice.js');
     res.writeHead(200, {
       'content-type': MIME[ext],
       'content-length': st.size,
@@ -108,6 +108,7 @@ class Conn {
     this.room = null;
     this.rtt = 0;
     this.hello = false;
+    this.cid = '';                                   // stable per-device id, so a rejoin finds its seat
     this.budget = MSG_BUDGET;
     this.alive = true;
     this.misses = 0;
@@ -155,6 +156,7 @@ function onText(c, m) {
     case 'hello': {
       c.name = cleanName(m.name);
       c.char = String(m.char || 'gunslinger').slice(0, 24);
+      if (m.cid) c.cid = String(m.cid).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
       c.hello = true;
       c.sendText({ t: 'welcome', proto: PROTO, max: MAX_PLAYERS, name: c.name, sess: c.sess });
       return;
@@ -177,10 +179,16 @@ function onText(c, m) {
       const r = rooms.join(c, m.code, { any: !!m.any });
       if (r.err) return c.err(r.err, r.msg);
       const room = r.room;
-      c.char = String(m.char || c.char).slice(0, 24);
-      c.sendText({ t: 'room', code: room.code, you: c.pid, host: false, phase: room.phase, map: room.map });
+      if (!r.back) c.char = String(m.char || c.char).slice(0, 24);
+      c.sendText({
+        t: 'room', code: room.code, you: c.pid, host: c.pid === room.hostPid,
+        phase: room.phase, map: room.map, back: !!r.back,
+        seed: room.phase === 'run' ? room.seed : undefined,
+      });
       room.broadcast(room.lobbyState());
-      if (room.host) room.host.sendText({ t: 'joined', pid: c.pid, name: c.name, char: c.char, late: room.phase === 'run' });
+      if (room.host && room.host !== c) {
+        room.host.sendText({ t: 'joined', pid: c.pid, name: c.name, char: c.char, late: room.phase === 'run', back: !!r.back });
+      }
       return;
     }
     case 'leave': { rooms.drop(c); c.sendText({ t: 'leftok' }); return; }
@@ -188,8 +196,14 @@ function onText(c, m) {
       const r = rooms.resume(c, m.code, m.pid, m.sess);
       if (r.err) return c.err(r.err, r.msg);
       const room = r.room;
-      c.sendText({ t: 'room', code: room.code, you: c.pid, host: c.pid === room.hostPid, phase: room.phase, map: room.map, resumed: true });
-      if (room.host && room.host !== c) room.host.sendText({ t: 'joined', pid: c.pid, name: c.name, char: c.char, back: true });
+      c.sendText({
+        t: 'room', code: room.code, you: c.pid, host: c.pid === room.hostPid,
+        phase: room.phase, map: room.map, resumed: true, back: true,
+        seed: room.phase === 'run' ? room.seed : undefined,
+      });
+      if (room.host && room.host !== c) {
+        room.host.sendText({ t: 'joined', pid: c.pid, name: c.name, char: c.char, back: true, late: room.phase === 'run' });
+      }
       return;
     }
 
@@ -214,10 +228,15 @@ function onText(c, m) {
     case 'kick': {
       const room = c.room;
       if (!room || c.pid !== room.hostPid) return;
-      const v = room.players.get(m.pid | 0);
-      if (!v || v.pid === room.hostPid) return;
-      v.sendText({ t: 'kicked' });
-      rooms.drop(v);
+      const pid = m.pid | 0;
+      if (pid === room.hostPid) return;
+      const v = room.players.get(pid);
+      if (v) { v.sendText({ t: 'kicked' }); rooms.drop(v); return; }
+      if (room.away.has(pid)) {                       // give a held seat back to the lobby
+        room.away.delete(pid);
+        room.broadcast({ t: 'left', pid: pid });
+        room.broadcast(room.lobbyState());
+      }
       return;
     }
     case 'start': {                                  // host kicks off the run
@@ -240,6 +259,7 @@ function onText(c, m) {
       if (!room || c.pid !== room.hostPid) return;
       room.phase = 'lobby';
       room.touched = Date.now();
+      rooms.runOver(room);
       room.broadcast({ t: 'runover', d: m.d || null });
       room.broadcast(room.lobbyState());
       return;

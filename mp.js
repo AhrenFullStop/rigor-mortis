@@ -59,9 +59,16 @@ function forgetSeat() {
   NET.resuming = 0;
   try { sessionStorage.removeItem(RES_KEY); } catch (e) {}
 }
-const seatFresh = () => !!RES.code && Date.now() - RES.at < GRACE;
+const seatFresh = () => !!RES.code && (MP.on ? !MP.host : Date.now() - RES.at < GRACE);
 
 const log = (...a) => { if (window.MPDEBUG) console.log('[mp]', ...a); };
+const myCid = () => {
+  try {
+    let c = localStorage.getItem('rm.mp.cid');
+    if (!c) { c = 'c' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('rm.mp.cid', c); }
+    return c;
+  } catch (e) { return ''; }
+};
 const myName = () => {
   try { return localStorage.getItem('rm.mp.name') || ''; } catch (e) { return ''; }
 };
@@ -80,9 +87,11 @@ function retrySoon(now) {
   }, wait);
 }
 function giveUpSeat() {
+  const wasIn = !!MP.on;
   forgetSeat();
   NET.code = ''; NET.players = [];
   paintTag();
+  if (wasIn) { dropOut('Lost the connection'); return; }
   if (mode === 'coop') { renderCoop(); toastCoop('That lobby is gone. Start a new posse.'); }
 }
 
@@ -99,7 +108,7 @@ function connect(then) {
     clearTimeout(to);
     NET.state = 'on';
     NET.name = myName() || (CHARS[SV.char] ? CHARS[SV.char].name.split(' ')[0] : 'Rider');
-    send({ t: 'hello', name: NET.name, char: SV.char, ver: PROTO });
+    send({ t: 'hello', name: NET.name, char: SV.char, ver: PROTO, cid: myCid() });
     retryN = 0;
     if (NET.resuming && seatFresh()) send({ t: 'resume', code: RES.code, pid: RES.pid, sess: RES.sess });
     paintTag(); if (mode === 'coop') renderCoop(); if (then) then();
@@ -108,11 +117,13 @@ function connect(then) {
     clearTimeout(to);
     const wasIn = !!MP.on;
     NET.state = 'off'; NET.ws = null;
-    if (!wasIn && seatFresh()) {
-      // the server is holding our seat: stay in the room view and go get it back
+    if (seatFresh()) {
+      // the server is holding our seat -- in the lobby or in the middle of a
+      // run -- so stay put and go get it back
       NET.resuming = 1;
       paintTag();
-      if (mode === 'coop') renderCoop();
+      if (wasIn) banner('Connection lost', 'Getting you back in…');
+      else if (mode === 'coop') renderCoop();
       retrySoon();
       return;
     }
@@ -136,19 +147,24 @@ function onMsg(m) {
   switch (m.t) {
     case 'welcome': NET.max = m.max || 4; NET.sess = m.sess || ''; break;
     case 'pong': if (m.s === NET.pingS) { NET.rtt = Math.round(performance.now() - NET.pingT); send({ t: 'rtt', ms: NET.rtt }); } break;
-    case 'room':
+    case 'room': {
       NET.code = m.code; NET.pid = m.you; NET.host = !!m.host; NET.phase = m.phase || 'lobby';
       if (typeof m.map === 'number') NET.map = m.map;
-      if (NET.host) NET.map = SV.map;
+      if (NET.host && NET.phase !== 'run') NET.map = SV.map;
       NET.resuming = 0;
       keepSeat();
       NET.loads = {};
       sendLoad();
+      const rejoinRun = NET.phase === 'run' && !NET.host && !MP.on;
       renderCoop();
+      if (rejoinRun) rejoin();
       break;
+    }
     case 'lobby':
       NET.players = m.players || []; NET.max = m.max || 4;
+      if (m.pub !== undefined) NET.pub = !!m.pub;
       if (NET.code) keepSeat();                    // the hold runs from the drop, not from the join
+      if (MP.voice) MP.voice.sync();
       if (typeof m.map === 'number' && !NET.host) NET.map = m.map;
       renderCoop();
       break;
@@ -158,10 +174,12 @@ function onMsg(m) {
       sendLoad();
       if (MP.on && MP.host) hostLateJoin(m);
       break;
+    case 'back': break;
     case 'left': onLeft(m.pid); break;
     case 'away': case 'back': break;               // the lobby update right behind this says who
-    case 'kicked': forgetSeat(); NET.code = ''; NET.players = []; toastCoop('The host closed the door on you'); renderCoop(); break;
+    case 'kicked': if (MP.voice) MP.voice.stop(); forgetSeat(); NET.code = ''; NET.players = []; toastCoop('The host closed the door on you'); renderCoop(); break;
     case 'closed':
+      if (MP.voice) MP.voice.stop();
       forgetSeat();
       NET.code = ''; NET.players = [];
       if (MP.on) dropOut(m.why === 'host-left' ? 'The host left' : 'Lobby closed');
@@ -195,6 +213,7 @@ function onGameEv(from, d) {
   switch (d.k) {
     case 'load': NET.loads[from] = d; break;
     case 'roster': NET.roster = d.players; break;
+    case 'resume': guestResume(d); break;
     case 'lvl': guestLevel(d); break;
     case 'pick': if (MP.on && MP.host) hostApplyPick(from, d); break;
     case 'box': guestBox(d); break;
@@ -203,6 +222,7 @@ function onGameEv(from, d) {
     case 'over': if (!MP.host) guestOver(d); break;
     case 'w': if (MP.on && !MP.host) applyWorld(d.w); break;
     case 'bye': if (MP.on && MP.host) markGone(from); break;
+    case 'v': if (MP.voice) MP.voice.signal(from, d.v); break;
   }
 }
 
@@ -271,29 +291,50 @@ function renderCoop() {
     const ld = NET.loads[p.pid];
     const ch = (ld && ld.char) || p.char || 'gunslinger';
     const por = CHARS[ch] ? heroPortrait(ch, 34).url : '';
-    d.innerHTML = '<img src="' + por + '" alt=""><div class="pn">' + esc(p.name) +
+    d.innerHTML = '<img src="' + por + '" alt=""><i class="vdot" data-pid="' + p.pid + '"></i><div class="pn">' + esc(p.name) +
       '<i>' + (CHARS[ch] ? CHARS[ch].name : ch) + (p.rtt ? ' · ' + p.rtt + 'ms' : '') + '</i></div>' +
       '<span class="ptag' + (p.away ? '' : p.ready ? ' rdy' : '') + '">' +
       (p.away ? 'AWAY' : p.host ? 'HOST' : p.ready ? 'READY' : 'waiting') + '</span>';
     if (p.away) d.style.opacity = '.6';
+    if (NET.host && p.pid !== NET.pid) {
+      const k = document.createElement('button');
+      k.className = 'kick';
+      k.textContent = '✕';
+      k.title = p.away ? 'Free this seat' : 'Remove from the posse';
+      k.onclick = e => { e.stopPropagation(); send({ t: 'kick', pid: p.pid }); };
+      d.appendChild(k);
+    }
     pl.appendChild(d);
   }
-  for (let i = NET.players.length; i < NET.max; i++) {
-    const d = document.createElement('div'); d.className = 'prow'; d.style.opacity = '.45';
-    d.innerHTML = '<img alt=""><div class="pn">Empty saddle<i>share code ' + NET.code + '</i></div>';
+  const empty = NET.max - NET.players.length;
+  if (empty > 0) {
+    // one quiet line rather than three big ones: the map picker needs the room
+    const d = document.createElement('div');
+    d.className = 'prow empty';
+    d.innerHTML = '<div class="pn">' + empty + ' empty saddle' + (empty > 1 ? 's' : '') +
+      '<i>share code ' + NET.code + '</i></div>';
     pl.appendChild(d);
   }
 
-  const row = $('coopMapRow'); row.innerHTML = '';
-  MAPS.forEach((M, i) => {
-    const b = document.createElement('button');
-    b.textContent = M.name;
-    b.className = i === NET.map ? 'on' : '';
-    b.disabled = !NET.host || !SV.maps[i];
-    b.onclick = () => { NET.map = i; send({ t: 'setup', map: i }); renderCoop(); };
-    row.appendChild(b);
-  });
+  renderCoopMaps();
   $('coopMapH').textContent = NET.host ? 'Ground (your pick)' : 'Ground';
+
+  const pr = $('coopPrivRow');
+  if (pr) {
+    pr.innerHTML = '';
+    if (NET.host) {
+      const t = document.createElement('button');
+      t.className = 'chip' + (NET.pub ? ' on' : '');
+      t.textContent = NET.pub ? 'Open to anyone' : 'Invite only';
+      t.title = NET.pub ? 'Anyone can walk in from the open list' : 'Only riders with the code can join';
+      t.onclick = () => { NET.pub = !NET.pub; send({ t: 'setup', public: NET.pub }); renderCoop(); };
+      pr.appendChild(t);
+    } else if (!NET.pub) {
+      const s = document.createElement('span');
+      s.className = 'note'; s.textContent = 'Invite only';
+      pr.appendChild(s);
+    }
+  }
 
   const me = NET.players.find(p => p.pid === NET.pid);
   const others = NET.players.filter(p => p.pid !== NET.pid);
@@ -309,6 +350,13 @@ function renderCoop() {
   }
 
   mk('Share code', '', shareCode);
+  if (MP.voice && MP.voice.can) {
+    const vb = mk('Voice', '', () => MP.voice.toggle());
+    vb.id = 'coopVoice';
+  } else if (MP.voice) {
+    const vb = mk(MP.voice.why || 'Voice n/a', '', () => {});
+    vb.disabled = true;
+  }
   if (NET.host) {
     const b = mk('Ride out', 'pri', hostStart);
     b.disabled = NET.players.length < 2 || away.length > 0 || NET.state !== 'on';
@@ -318,7 +366,52 @@ function renderCoop() {
     const b = mk(me && me.ready ? 'Not ready' : 'Ready', me && me.ready ? '' : 'pri', () => send({ t: 'me', ready: !(me && me.ready) }));
     b.disabled = NET.state !== 'on';
   }
-  mk('Leave', '', () => { send({ t: 'leave' }); forgetSeat(); NET.code = ''; NET.players = []; renderCoop(); });
+  if (MP.voice) MP.voice.paint();
+  mk('Leave', '', () => { send({ t: 'leave' }); if (MP.voice) MP.voice.stop(); forgetSeat(); NET.code = ''; NET.players = []; renderCoop(); });
+}
+
+// The lobby uses the same card carousel as "Choose your ground", so picking a
+// map in co-op looks and feels like picking one on your own.
+function renderCoopMaps() {
+  const L = $('coopMapRow'), D = $('coopMapDots');
+  if (!L) return;
+  L.innerHTML = '';
+  MAPS.forEach((M, i) => {
+    const un = !!SV.maps[i];
+    const d = document.createElement('div');
+    d.className = 'mc2' + (un ? '' : ' locked') + (i === NET.map ? ' pick' : '');
+    d.style.setProperty('--a', M.pal.hi);
+    d.style.setProperty('--b', M.pal.lo);
+    const best = SV.best[i] ? 'Best ' + fmtT(SV.best[i]) : '';
+    const tag = i === NET.map ? '<span>' + (NET.host ? 'Your pick' : "Host's pick") + '</span>' : (best ? '<span>' + best + '</span>' : '');
+    d.innerHTML =
+      '<div class="mthumb" id="cmt' + i + '"' + (THUMB[i] ? ' style="background-image:url(' + THUMB[i] + ')"' : '') + '>' +
+      (un ? '' : '<div class="mlockic">🔒</div>') +
+      '<div class="mname"><b>' + M.name + '</b>' + tag + '</div></div>' +
+      '<div class="mbody"><div class="mdesc">' + M.desc + '</div>' +
+      (un ? '<div class="tags"><span>Enemy HP ×' + M.hp + '</span><span>Coins ×' + M.gold + '</span><span>XP ×' + M.xp + '</span></div>'
+          : '<div class="lock">' + (NET.host ? 'Locked — buy it in Choose your ground' : 'You do not own this one; you can still ride it') + '</div>') +
+      '</div>';
+    d.onclick = () => {
+      centreMap(i);
+      if (!NET.host || !un || i === NET.map) return;
+      NET.map = i;
+      send({ t: 'setup', map: i });
+      renderCoopMaps();
+    };
+    L.appendChild(d);
+  });
+  if (D) D.innerHTML = MAPS.map((M, i) => '<i class="' + (i === NET.map ? 'on' : '') + '"></i>').join('');
+  centreMap(NET.map, true);
+}
+
+function centreMap(i, jump) {
+  const L = $('coopMapRow');
+  const el = L && L.children[i];
+  if (!el) return;
+  const to = el.offsetLeft + el.offsetWidth / 2 - L.clientWidth / 2;
+  if (jump) { L.scrollLeft = to; requestAnimationFrame(() => { L.scrollLeft = to; }); }
+  else L.scrollTo({ left: to, behavior: 'smooth' });
 }
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -400,6 +493,35 @@ function hostStart() {
   send({ t: 'start', seed: seed, map: NET.map });
 }
 
+let rejoinT = 0;
+function rejoin() {
+  // The host answers with everything we need; until then stay on the lobby
+  // screen rather than guessing at a half-built run.
+  if (rejoinT) clearTimeout(rejoinT);
+  toastCoop('Dropping back into the run…');
+  const sub = $('coopRoomSub'); if (sub) sub.textContent = 'dropping back into the run…';
+  rejoinT = setTimeout(() => {
+    rejoinT = 0;
+    if (!MP.on) { toastCoop('The host did not answer. Still in the posse.'); renderCoop(); }
+  }, 8000);
+}
+
+function guestResume(d) {
+  if (NET.host || !NET.code) return;        // only ever for a guest being seated
+  if (rejoinT) { clearTimeout(rejoinT); rejoinT = 0; }
+  if (MP.on) return;                        // already riding
+  NET.seed = d.seed; NET.map = typeof d.map === 'number' ? d.map : NET.map;
+  NET.phase = 'run';
+  NET.roster = d.players || [];
+  beginCoopRun(NET.roster);
+  if (G) {
+    if (typeof d.time === 'number') G.time = d.time;
+    if (typeof d.plv === 'number') G.plv = Math.max(G.plv, d.plv);
+  }
+  applyRiderState(d.you);
+  banner('Back in the saddle', '');
+}
+
 function onStart(m) {
   NET.seed = m.seed; NET.map = m.map; NET.phase = 'run';
   const roster = NET.roster || (m.players || []).map(p => ({ pid: p.pid, name: p.name, char: p.char }));
@@ -458,19 +580,68 @@ function spreadParty() {
 }
 
 function hostLateJoin(m) {
-  // somebody joined mid-run: seat them with the party on the next roster push
-  const r0 = { pid: m.pid, name: m.name, char: m.char };
-  const ld = NET.loads[m.pid];
-  const r = ld ? Object.assign(r0, { char: ld.char, power: ld.power, baseS: ld.baseS, wpn: ld.wpn, start: ld.start, mast: ld.mast, fang: ld.fang, rerolls: ld.rerolls, revives: ld.revives }) : r0;
-  if (!plExists(m.pid)) addMate(r);
-  const roster = G.players.map(pl => ({
-    pid: pl.pid, name: pl.name, char: pl.char, power: pl.power, baseS: pl.baseS,
-    mast: pl.mast, fang: pl.fang,
+  const pid = m.pid | 0;
+  let pl = G.players.find(p => p.pid === pid);
+  if (pl && !pl.loc) {
+    // they dropped out and came back: same rider, everything they had earned
+    pl.gone = 0; pl.down = 0; pl.downT = 0; pl.revT = 0;
+    if (pl.S) pl.hp = Math.max(pl.hp, Math.ceil(pl.S.maxHp * 0.5));
+    pl.ifr = Math.max(pl.ifr || 0, 2);
+    pl.x = G.me.x + rr(-26, 26); pl.y = G.me.y + rr(-26, 26);
+    banner(pl.name + ' is back', '');
+  } else if (!pl) {
+    const r0 = { pid: pid, name: m.name, char: m.char };
+    const ld = NET.loads[pid];
+    const r = ld ? Object.assign(r0, { char: ld.char, power: ld.power, baseS: ld.baseS, wpn: ld.wpn, start: ld.start, mast: ld.mast, fang: ld.fang, rerolls: ld.rerolls, revives: ld.revives }) : r0;
+    pl = addMate(r);
+    pl.x = G.me.x + rr(-26, 26); pl.y = G.me.y + rr(-26, 26);
+    pl.ifr = Math.max(pl.ifr || 0, 2);
+    banner(m.name + ' rides in', '');
+  } else return;                           // that is us; nothing to do
+  const roster = G.players.map(q => ({
+    pid: q.pid, name: q.name, char: q.char, power: q.power, baseS: q.baseS,
+    mast: q.mast, fang: q.fang,
   }));
   NET.roster = roster;
   ev('all', { k: 'roster', players: roster });
-  send({ t: 'start', seed: NET.seed, map: NET.map });
-  banner(m.name + ' rides in', '');
+  // hand them the run itself: where it is, and what their rider is carrying
+  ev(pid, { k: 'resume', seed: NET.seed, map: NET.map, time: G.time, plv: G.plv, players: roster, you: riderState(pl) });
+}
+
+// Everything a rider earned, small enough to send in one message.
+function riderState(pl) {
+  return {
+    lv: pl.lv, xp: pl.xp, xpNext: pl.xpNext, pending: pl.pending | 0,
+    coins: pl.coins || 0, rerolls: pl.rerolls || 0, revives: pl.revives || 0,
+    hpf: pl.S && pl.S.maxHp ? pl.hp / pl.S.maxHp : 1,
+    w: (pl.weapons || []).map(w => ({ id: w.id, lv: w.lv, rolls: w.rolls || [], evo: !!w.evo })),
+    p: (pl.passives || []).map(q => ({ id: q.id, lv: q.lv, rolls: q.rolls || [] })),
+  };
+}
+
+function applyRiderState(st) {
+  if (!st || !G) return;
+  const pl = G.me, keep = P;
+  use(pl);
+  try {
+    pl.lv = st.lv || 1; pl.xp = st.xp || 0; pl.xpNext = st.xpNext || xpFor(pl.lv);
+    pl.pending = st.pending | 0; pl.coins = st.coins || 0;
+    pl.rerolls = st.rerolls || 0; pl.revives = st.revives || 0;
+    pl.weapons.length = 0;
+    for (const w of st.w || []) {
+      if (!WEAP[w.id]) continue;
+      addWeapon(w.id, pl);
+      const nw = pl.weapons[pl.weapons.length - 1];
+      if (!nw) continue;
+      nw.lv = w.lv || 1; nw.rolls = w.rolls || []; if (w.evo) nw.evo = true;
+      wcalc(nw);
+    }
+    pl.passives.length = 0;
+    for (const q of st.p || []) if (PASS[q.id]) pl.passives.push({ id: q.id, lv: q.lv || 1, rolls: q.rolls || [] });
+    refreshStats(pl);
+    pl.hp = Math.max(1, Math.min(pl.S.maxHp, Math.round((st.hpf || 1) * pl.S.maxHp)));
+  } catch (e) { log('could not restore the rider', e); }
+  use(keep);
 }
 function plExists(pid) { return !!(G && G.players.some(p => p.pid === pid)); }
 
@@ -498,6 +669,7 @@ function leaveRun() {
   if (!MP.on) return;
   ev('all', { k: 'bye' });
   send({ t: 'leave' });
+  if (MP.voice) MP.voice.stop();
   forgetSeat();
   MP.on = 0; MP.host = 1; NET.code = ''; NET.players = [];
   if (G) for (const pl of G.players) if (!pl.loc) pl.gone = 1;
@@ -1208,6 +1380,11 @@ setInterval(() => {
     .catch(() => {});
 }, 20000);
 
+// --------------------------------------------------- hooks for voice.js
+// Optional layer: if voice.js never loads, none of this is ever called.
+MP.vsend = (to, v) => { if (NET.code) ev(to, { k: 'v', v: v }); };
+MP.vroster = () => NET.players.filter(p => !p.away && p.pid !== NET.pid).map(p => p.pid);
+MP.vname = pid => { const p = NET.players.find(x => x.pid === pid); return p ? p.name : 'Rider'; };
 MP.leaveRun = leaveRun;
 MP.NET = NET;
 log('co-op layer ready, server', URL_WS);

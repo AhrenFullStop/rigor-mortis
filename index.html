@@ -139,6 +139,26 @@ h3{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)
 #powBtn b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;z-index:2;text-shadow:0 1px 6px #000}
 #powBtn::before{content:'';position:absolute;inset:3px;border-radius:50%;background:conic-gradient(rgba(0,0,0,.72) var(--p,0%),transparent 0);z-index:1}
 #powBtn.ready{border-color:var(--pc);box-shadow:0 0 24px var(--pc),0 6px 24px rgba(0,0,0,.5)}
+.prow.empty{opacity:.45;justify-content:center;padding:7px 10px}
+.prow.empty .pn{flex:0 1 auto;text-align:center;font-size:13px}
+.prow .kick{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--dim);font:inherit;font-size:12px;line-height:1;cursor:pointer;margin-left:6px}
+.prow .kick:hover{color:#ff9a8a;border-color:rgba(255,120,100,.5)}
+#coopPrivRow .chip{border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);font:inherit;font-weight:800;font-size:12px;padding:5px 13px;cursor:pointer}
+#coopPrivRow .chip.on{border-color:rgba(122,255,192,.5);color:#7affc0}
+#coopMapRow .mc2{flex:0 0 78%}
+#coopMapRow .mthumb{aspect-ratio:16/9}
+#coopMapRow .mbody{padding:7px 11px 9px}
+#coopMapRow .mc2.pick{border-color:var(--acc);box-shadow:0 0 0 1px rgba(255,211,107,.35),0 10px 30px rgba(0,0,0,.55)}
+#coopMapRow .lock{font-size:11.5px;color:var(--dim)}
+#micBtn{position:fixed;right:12px;bottom:calc(104px + var(--sb));width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.42);color:#fff;font:inherit;display:none;align-items:center;justify-content:center;z-index:4;font-size:19px;cursor:pointer;touch-action:manipulation;transition:border-color .2s,box-shadow .2s}
+#micBtn.off{opacity:.72}
+#micBtn.live{border-color:#7affc0;color:#7affc0;box-shadow:0 0 14px rgba(122,255,192,.35)}
+#micBtn.muted{border-color:#ff8a7a;color:#ff8a7a}
+#voiceHud{position:fixed;right:12px;bottom:calc(158px + var(--sb));display:none;flex-direction:column-reverse;align-items:flex-end;gap:4px;z-index:4;pointer-events:none}
+#voiceHud span{background:rgba(10,14,12,.72);border:1px solid rgba(122,255,192,.5);color:#7affc0;border-radius:9px;padding:2px 8px;font-size:11px;font-weight:900;letter-spacing:.04em;text-shadow:0 1px 4px #000}
+.vdot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);margin-right:2px;transition:background .12s,box-shadow .12s}
+.vdot.in{background:rgba(122,255,192,.35);border-color:rgba(122,255,192,.5)}
+.vdot.talk{background:#7affc0;box-shadow:0 0 9px rgba(122,255,192,.9)}
 #pauseBtn{position:fixed;right:10px;top:calc(var(--st) + 24px);width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.42);color:#fff;font:inherit;font-weight:900;display:none;align-items:center;justify-content:center;z-index:4;font-size:13px;letter-spacing:2px;cursor:pointer}
 #banner{position:fixed;left:0;right:0;top:calc(var(--st) + 150px);text-align:center;pointer-events:none;z-index:3;opacity:0}
 #banner.go{animation:ban 2.8s ease both}
@@ -297,6 +317,8 @@ h2.ser{font-size:18px}
 <canvas id="c"></canvas>
 <div id="safe"></div>
 <button id="pauseBtn" aria-label="Pause">II</button>
+<button id="micBtn" class="off" aria-label="Join voice chat">🎤</button>
+<div id="voiceHud"></div>
 <button id="actBtn"></button>
 <button id="powBtn" aria-label="Use power"><span id="powGl"></span><b id="powCd"></b></button>
 <div id="banner"></div>
@@ -337,11 +359,13 @@ h2.ser{font-size:18px}
     <h3 style="margin:14px 0 7px;text-align:center">Open posses</h3>
     <div id="coopList" class="list scroll"></div>
   </div>
-  <div id="coopRoom" style="display:none;flex-direction:column;min-height:0">
+  <div id="coopRoom" style="display:none;flex-direction:column;min-height:0;overflow-y:auto;overflow-x:hidden">
     <div class="codebig"><b id="coopRoomCode">····</b><small id="coopRoomSub">share this code</small></div>
     <div id="coopPlayers" class="plist"></div>
     <h3 id="coopMapH" style="text-align:center;margin-bottom:7px">Ground</h3>
-    <div id="coopMapRow" class="mapchip"></div>
+    <div id="coopMapRow" class="carousel"></div>
+    <div id="coopMapDots" class="dots"></div>
+    <div id="coopPrivRow" style="display:flex;justify-content:center;margin-top:8px"></div>
     <div class="note" id="coopHint"></div>
   </div>
   <div class="row" id="coopBtns"></div>
@@ -2339,7 +2363,7 @@ function drawEvo(dt){EV.t+=dt;const c=$('evc'),w=c.width,g=c.getContext('2d'),t=
 
 
 // ================= UI
-function show(id){for(const el of document.querySelectorAll('.scr'))el.classList.toggle('on',el.id===id);$('pauseBtn').style.display=mode==='play'?'flex':'none';const pb=$('powBtn');pb.style.display=mode==='play'?'flex':'none';const pw=POWERS[SV.power];$('powGl').textContent=pw.gl+'︎';pb.style.setProperty('--pc',pw.col);$('powGl').style.color=pw.col;if(mode!=='play'){$('actBtn').style.display='none';if(G&&G.kino)G.kino.lastLbl=null}}
+function show(id){for(const el of document.querySelectorAll('.scr'))el.classList.toggle('on',el.id===id);if(MP.voice)MP.voice.paint();$('pauseBtn').style.display=mode==='play'?'flex':'none';const pb=$('powBtn');pb.style.display=mode==='play'?'flex':'none';const pw=POWERS[SV.power];$('powGl').textContent=pw.gl+'︎';pb.style.setProperty('--pc',pw.col);$('powGl').style.color=pw.col;if(mode!=='play'){$('actBtn').style.display='none';if(G&&G.kino)G.kino.lastLbl=null}}
 function banner(t,s){const el=$('banner');el.innerHTML=`<b>${t}</b>${s?`<small>${s}</small>`:''}`;el.classList.remove('go');void el.offsetWidth;el.classList.add('go')}
 // ================= map intros (data-driven, extendable)
 // Each entry: {dur, layers:[{k:type, t0, t1, ...params}], audio:[{t, fx:name, ...}]}. Unknown maps fall back to INTRO_DEFAULT(M).
@@ -2482,7 +2506,7 @@ function drawIntro(dt){const I=INTRO,def=I.def;if(dt>=5)I.t=def.dur;else if(dt>0
 
 function thumbSpot(M){if(M.city){const L=cityLayout();return[L.start[0]+40,L.start[1]-170]}if(M.cave){const L=mineLayout(1);return[L.shaft.x+40,L.shaft.y+60]}if(M.fixed)return[40.5*KINO.T,37.6*KINO.T];let best=null;for(let r=0;r<=5&&!best;r++)for(let ky=-r;ky<=r&&!best;ky++)for(let kx=-r;kx<=r;kx++){const d=chunkData(M,kx,ky);if(d.bld){best=[d.bld.mx+170,d.bld.my-40];break}}return best||[220,-140]}
 function makeThumb(i){const sm=SV.map,cx=cam.x,cy=cam.y,M=MAPS[i],z0=ZOOM;SV.map=i;const p=thumbSpot(M);cam.x=p[0];cam.y=p[1];SNAP=1;ZOOM=BASEZOOM*(M.fixed?.62:.72);VW=W/ZOOM;VH=H/ZOOM;CCMAX=Math.max(CCMAX,(Math.ceil(VW/CH)+3)*(Math.ceil(VH/CH)+3)+2);
- try{render();const cw=cv.width,chh=cv.height,sw=Math.min(cw,chh*1.6)*.96,sh=sw/1.6,t=mk(480,300),g=t.getContext('2d');g.filter='brightness(1.45) contrast(1.08) saturate(1.15)';g.drawImage(cv,(cw-sw)/2,(chh-sh)/2,sw,sh,0,0,480,300);THUMB[i]=t.toDataURL('image/jpeg',.84);const el=$('mt'+i);if(el)el.style.backgroundImage=`url(${THUMB[i]})`}catch(e){console.error(e)}
+ try{render();const cw=cv.width,chh=cv.height,sw=Math.min(cw,chh*1.6)*.96,sh=sw/1.6,t=mk(480,300),g=t.getContext('2d');g.filter='brightness(1.45) contrast(1.08) saturate(1.15)';g.drawImage(cv,(cw-sw)/2,(chh-sh)/2,sw,sh,0,0,480,300);THUMB[i]=t.toDataURL('image/jpeg',.84);for(const el of [$('mt'+i),$('cmt'+i)])if(el)el.style.backgroundImage=`url(${THUMB[i]})`}catch(e){console.error(e)}
  SNAP=0;SV.map=sm;cam.x=cx;cam.y=cy;ZOOM=z0;VW=W/ZOOM;VH=H/ZOOM}
 function toTitle(){mode='title';G=null;clearBlood();AT.x=cam.x;AT.y=cam.y;TRm=traits();$('tCoins').textContent=SV.coins;const C=CHARS[SV.char],pw=POWERS[C.power];$('tPort').src=heroPortrait(SV.char,112).url;$('tForm').textContent=C.name;$('tPow').textContent=C.title+' · '+pw.name;show('title');$('tNote').textContent=REFUND?'Old upgrades refunded: +'+REFUND+' gold to spend on your crew':'';REFUND=0}
 function openMaps(){mode='maps';renderMaps();show('maps')}
@@ -2870,7 +2894,8 @@ function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
 resize();toTitle();cloudInit();if(GIFT)$('tNote').textContent='+'+GIFT+' coins · a gift for your speedrun';requestAnimationFrame(frame);
 </script>
 <script src="mp.js" defer onerror="window.MPFAIL=1"></script>
+<script src="voice.js" defer onerror="window.VOICEFAIL=1"></script>
 <script>addEventListener('load',()=>setTimeout(()=>{if(!MP.openCoop){const b=document.getElementById('bCoop'),s=document.getElementById('coopTag');if(b)b.disabled=true;if(s){s.textContent='unavailable';s.className='err'}}},1500));</script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261202co-op2').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261202voice1').catch(()=>{}));</script>
 </body>
 </html>

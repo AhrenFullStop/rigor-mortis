@@ -30,9 +30,28 @@ How it fits together:
   the game quietly climbs back into it. A dropped rider shows as AWAY, the host
   cannot ride out until they are back, and the code you shared keeps working.
   Leaving on purpose really leaves.
+- **Come back to a run that is already going.** A seat held during a run is held
+  for as long as the run lasts, not three minutes. Open the game again, join with
+  the same code (or just reopen the tab), and the host puts you back on your own
+  rider: same level, XP, weapons, relics, coins and rerolls. If you were down when
+  you dropped you come back up on half health with a couple of seconds of mercy.
+  Your device is remembered, so rejoining never leaves a ghost behind — it takes
+  your old seat back rather than opening a new one.
 - **Joining.** By code, by tapping a posse in the open list, with *Join any open
   posse* (no code at all), or from a shared `?lobby=CODE` link. **Share code**
   in the lobby uses the phone's share sheet, which does not background the game.
+  The host can flip a posse to **Invite only**, which keeps it off the open list
+  and out of *Join any open posse*, and can tap the ✕ on a rider to free a seat —
+  including one that is only being held.
+- **Voice chat.** Opt-in, peer-to-peer (WebRTC mesh, up to four), signalled over
+  the lobby socket and tuned for latency rather than fidelity: Opus at 32 kbit/s
+  mono with in-band FEC, a short jitter buffer and `playoutDelayHint` pinned low,
+  so on a decent connection it lands around a frame or two behind. Join it in the
+  lobby, then the mic button in the bottom-right corner mutes and unmutes
+  (hold **V** on a keyboard for push-to-talk, long-press the button to leave
+  voice). Whoever is talking shows as a chip above it. The audio never touches the
+  server. The browser only hands out a microphone over https or localhost, so the
+  plain-http LAN mirror has voice greyed out.
 - **Going down instead of dying.** A downed rider bleeds out for 45 s; a mate standing over
   them for a few seconds brings them back on half health. When the whole posse is down the
   run ends — no solo revive minigame in co-op.
@@ -45,7 +64,14 @@ npm install
 npm start           # http://localhost:3010  (game mirror, /health, /api/lobbies, ws /ws)
 ```
 
-`node server/test-protocol.js` runs a protocol smoke test against a running server.
+Tests, with the server running (`test-grace.js` needs no server):
+
+```powershell
+node server	est-protocol.js   # relay, lobby and snapshot routing
+node server	est-seat.js       # seats held across a dead socket, resume, join-any
+node server	est-rejoin.js     # same-device rejoin, freeing a seat, rejoining a run
+node server	est-grace.js      # grace expiry, without waiting three minutes for it
+```
 
 To keep it up across reboots, register the scheduled task (runs as you, no admin rights):
 

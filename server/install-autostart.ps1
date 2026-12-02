@@ -19,14 +19,18 @@ if ($Remove) {
 
 if (-not (Test-Path $script)) { throw "autostart.ps1 is missing next to this script" }
 
-# conhost --headless keeps the window off the screen on every run
-$action = New-ScheduledTaskAction -Execute "$env:WINDIR\System32\conhost.exe" `
-    -Argument "--headless `"$pwsh`" -NoProfile -ExecutionPolicy Bypass -File `"$script`""
+# pwsh directly, with its own -WindowStyle Hidden to keep the window off the screen.
+# (Wrapping it in `conhost --headless`, the way the ReemLab watchdog task does, made
+# the task report success without ever starting the server.)
+$action = New-ScheduledTaskAction -Execute $pwsh `
+    -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`"" `
+    -WorkingDirectory $PSScriptRoot
 
 $atLogon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
 $atLogon.Delay = 'PT1M'
-$every2 = New-ScheduledTaskTrigger -Once -At (Get-Date) `
-    -RepetitionInterval (New-TimeSpan -Minutes 2) -RepetitionDuration ([TimeSpan]::MaxValue)
+# No RepetitionDuration: Task Scheduler reads a missing duration as "repeat forever".
+# Passing [TimeSpan]::MaxValue here is rejected as out of range.
+$every2 = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 2)
 
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -StartWhenAvailable

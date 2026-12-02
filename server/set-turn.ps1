@@ -6,8 +6,10 @@
     different outside port, so there is no hole to punch and voice just stays
     silent. A TURN server relays the audio in that case.
 
-    Cloudflare Realtime has a free TURN tier. Make a key at
-    dash.cloudflare.com -> Realtime -> TURN, then:
+    Cloudflare Realtime has a TURN service. Make a key in the dashboard under
+    Realtime -> TURN Server (direct link:
+    https://dash.cloudflare.com/?to=/:account/realtime/turn). It shows a key ID
+    (uid) and a secret, and the secret is only shown once. Then:
 
         pwsh -File server\set-turn.ps1 -CloudflareKeyId <id> -CloudflareToken <token>
 

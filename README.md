@@ -94,8 +94,9 @@ and the call stays silent — the game says *No voice with <name> · these two
 networks need a relay* after fifteen seconds rather than retrying in silence.
 
 The cure is a TURN server, which the lobby server hands out at `/api/ice`.
-Cloudflare Realtime has a free TURN tier; make a key at **dash.cloudflare.com →
-Realtime → TURN** and then:
+Cloudflare Realtime has one; make a key in the dashboard under **Realtime →
+TURN Server** ([direct link](https://dash.cloudflare.com/?to=/:account/realtime/turn)).
+It gives you a key ID and a secret, and the secret is shown only once. Then:
 
 ```powershell
 pwsh -NoProfile -File server\set-turn.ps1 -CloudflareKeyId <id> -CloudflareToken <token>
@@ -108,7 +109,9 @@ pwsh -NoProfile -File server\set-turn.ps1 -Url turn:host:3478 -User me -Pass sec
 ```
 
 Either way the credentials land in `server\.env`, which git ignores, and the
-script restarts the server and checks `/api/ice` reports `"turn": true`.
+script restarts the server and checks `/api/ice` reports `"turn": true`. The
+credentials the server hands to players are short-lived ones minted from that
+key; the key itself never leaves the PC.
 `-Clear` takes them out again. Without any of this the game falls back to
 STUN-only and everything else keeps working exactly as before.
 

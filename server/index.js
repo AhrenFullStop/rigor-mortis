@@ -8,6 +8,7 @@
 // single player.
 
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
@@ -19,6 +20,8 @@ const ROOT = path.resolve(__dirname, '..');          // the game itself, served 
 const PROTO = 1;                                     // wire protocol version
 const MAX_MSG = 96 * 1024;
 const MSG_BUDGET = 400;                              // messages per second per connection
+const PING_EVERY = 10;                               // seconds between keepalive pings
+const PING_MISS = 4;                                 // give up after this many silent pings
 
 const t0 = Date.now();
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -107,6 +110,10 @@ class Conn {
     this.hello = false;
     this.budget = MSG_BUDGET;
     this.alive = true;
+    this.misses = 0;
+    // Lets a dropped player reclaim their seat: phones kill the socket as soon
+    // as you switch apps, and the lobby code has to keep working.
+    this.sess = crypto.randomBytes(9).toString('base64url');
   }
   sendText(s) {
     if (this.ws.readyState !== 1) return;
@@ -139,7 +146,7 @@ wss.on('connection', (ws, req) => {
   });
 
   ws.on('pong', () => { c.alive = true; });
-  ws.on('close', () => { rooms.drop(c); conns.delete(c); });
+  ws.on('close', () => { rooms.drop(c, true); conns.delete(c); });
   ws.on('error', () => { try { ws.close(); } catch (e) {} });
 });
 
@@ -149,7 +156,7 @@ function onText(c, m) {
       c.name = cleanName(m.name);
       c.char = String(m.char || 'gunslinger').slice(0, 24);
       c.hello = true;
-      c.sendText({ t: 'welcome', proto: PROTO, max: MAX_PLAYERS, name: c.name });
+      c.sendText({ t: 'welcome', proto: PROTO, max: MAX_PLAYERS, name: c.name, sess: c.sess });
       return;
     }
     case 'ping': return c.sendText({ t: 'pong', s: m.s });
@@ -167,7 +174,7 @@ function onText(c, m) {
     }
     case 'join': {
       if (c.room) rooms.drop(c);
-      const r = rooms.join(c, m.code);
+      const r = rooms.join(c, m.code, { any: !!m.any });
       if (r.err) return c.err(r.err, r.msg);
       const room = r.room;
       c.char = String(m.char || c.char).slice(0, 24);
@@ -177,6 +184,14 @@ function onText(c, m) {
       return;
     }
     case 'leave': { rooms.drop(c); c.sendText({ t: 'leftok' }); return; }
+    case 'resume': {                                 // came back from a dead socket
+      const r = rooms.resume(c, m.code, m.pid, m.sess);
+      if (r.err) return c.err(r.err, r.msg);
+      const room = r.room;
+      c.sendText({ t: 'room', code: room.code, you: c.pid, host: c.pid === room.hostPid, phase: room.phase, map: room.map, resumed: true });
+      if (room.host && room.host !== c) room.host.sendText({ t: 'joined', pid: c.pid, name: c.name, char: c.char, back: true });
+      return;
+    }
 
     case 'me': {
       if (m.name !== undefined) c.name = cleanName(m.name);
@@ -208,6 +223,10 @@ function onText(c, m) {
     case 'start': {                                  // host kicks off the run
       const room = c.room;
       if (!room || c.pid !== room.hostPid) return;
+      for (const seat of [...room.away.keys()]) {
+        room.away.delete(seat);
+        room.broadcast({ t: 'left', pid: seat });
+      }
       room.phase = 'run';
       room.seed = (m.seed | 0) || ((Math.random() * 0x7fffffff) | 0);
       room.map = typeof m.map === 'number' ? m.map | 0 : room.map;
@@ -284,17 +303,24 @@ function onBinary(c, data) {
   }
 }
 
-// budget refill + keepalive
 const ticker = setInterval(() => {
-  for (const c of conns) {
-    c.budget = MSG_BUDGET;
-    if (c.ws.readyState !== 1) continue;
-    if (!c.alive) { try { c.ws.terminate(); } catch (e) {} continue; }
-    c.alive = false;
-    try { c.ws.ping(); } catch (e) {}
-  }
+  for (const c of conns) c.budget = MSG_BUDGET;
 }, 1000);
 if (ticker.unref) ticker.unref();
+
+// Keepalive. Deliberately slack: a backgrounded phone tab stops answering for
+// a while and must not be torn down for it -- the room is only given up after
+// PING_EVERY * PING_MISS seconds of real silence, and even then the seat is
+// held for the grace period in rooms.js.
+const pinger = setInterval(() => {
+  for (const c of conns) {
+    if (c.ws.readyState !== 1) continue;
+    if (c.alive) { c.alive = false; c.misses = 0; }
+    else if (++c.misses >= PING_MISS) { try { c.ws.terminate(); } catch (e) {} continue; }
+    try { c.ws.ping(); } catch (e) {}
+  }
+}, PING_EVERY * 1000);
+if (pinger.unref) pinger.unref();
 
 const listenArgs = HOST ? [PORT, HOST] : [PORT];
 server.listen(...listenArgs, () => {

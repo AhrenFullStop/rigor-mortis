@@ -38,15 +38,53 @@ const httpBase = URL_WS.replace(/^ws/, 'http').replace(/\/ws$/, '');
 const NET = {
   ws: null, state: 'off', pid: -1, host: false, code: '', max: 4,
   players: [], loads: {}, err: '', rtt: 0, seed: 0, map: 0, phase: 'lobby',
-  name: '', pingT: 0, pingS: 0, lastSnap: 0,
+  name: '', pingT: 0, pingS: 0, lastSnap: 0, sess: '', resuming: 0,
 };
 MP.net = NET;
+
+// The seat we are allowed to climb back into. A phone kills the socket the
+// moment you switch apps to share the code, so coming back has to be the
+// normal case, not an error. Kept in sessionStorage so even a tab the OS
+// threw away can resume.
+const RES_KEY = 'rm.mp.seat';
+const GRACE = 170000;                                // just inside the server's hold
+let RES = { code: '', pid: -1, sess: '', at: 0 };
+try { const j = JSON.parse(sessionStorage.getItem(RES_KEY) || 'null'); if (j && j.code) RES = j; } catch (e) {}
+function keepSeat() {
+  RES = { code: NET.code, pid: NET.pid, sess: NET.sess, at: Date.now() };
+  try { sessionStorage.setItem(RES_KEY, JSON.stringify(RES)); } catch (e) {}
+}
+function forgetSeat() {
+  RES = { code: '', pid: -1, sess: '', at: 0 };
+  NET.resuming = 0;
+  try { sessionStorage.removeItem(RES_KEY); } catch (e) {}
+}
+const seatFresh = () => !!RES.code && Date.now() - RES.at < GRACE;
 
 const log = (...a) => { if (window.MPDEBUG) console.log('[mp]', ...a); };
 const myName = () => {
   try { return localStorage.getItem('rm.mp.name') || ''; } catch (e) { return ''; }
 };
 const setName = n => { try { localStorage.setItem('rm.mp.name', n); } catch (e) {} };
+
+let retryT = 0, retryN = 0;
+// Come back as fast as is polite, then back off. Cleared the moment a socket opens.
+function retrySoon(now) {
+  if (retryT || NET.state === 'on' || NET.state === 'wait') return;
+  if (!seatFresh()) { forgetSeat(); return; }
+  const wait = now ? 0 : Math.min(8000, 500 * Math.pow(2, retryN++));
+  retryT = setTimeout(() => {
+    retryT = 0;
+    if (NET.state === 'off' && seatFresh()) { NET.resuming = 1; connect(); }
+    else if (!seatFresh()) giveUpSeat();
+  }, wait);
+}
+function giveUpSeat() {
+  forgetSeat();
+  NET.code = ''; NET.players = [];
+  paintTag();
+  if (mode === 'coop') { renderCoop(); toastCoop('That lobby is gone. Start a new posse.'); }
+}
 
 function connect(then) {
   if (NET.ws && (NET.state === 'on' || NET.state === 'wait')) { if (then) then(); return; }
@@ -62,12 +100,23 @@ function connect(then) {
     NET.state = 'on';
     NET.name = myName() || (CHARS[SV.char] ? CHARS[SV.char].name.split(' ')[0] : 'Rider');
     send({ t: 'hello', name: NET.name, char: SV.char, ver: PROTO });
+    retryN = 0;
+    if (NET.resuming && seatFresh()) send({ t: 'resume', code: RES.code, pid: RES.pid, sess: RES.sess });
     paintTag(); if (mode === 'coop') renderCoop(); if (then) then();
   };
   ws.onclose = () => {
     clearTimeout(to);
     const wasIn = !!MP.on;
-    NET.state = 'off'; NET.ws = null; NET.code = ''; NET.players = [];
+    NET.state = 'off'; NET.ws = null;
+    if (!wasIn && seatFresh()) {
+      // the server is holding our seat: stay in the room view and go get it back
+      NET.resuming = 1;
+      paintTag();
+      if (mode === 'coop') renderCoop();
+      retrySoon();
+      return;
+    }
+    NET.code = ''; NET.players = [];
     paintTag();
     if (wasIn) dropOut('Lost the connection');
     else if (mode === 'coop') renderCoop();
@@ -85,18 +134,21 @@ function ev(to, d) { send({ t: 'ev', to: to, d: d }); }
 // ---------------------------------------------------------------- lobby messages
 function onMsg(m) {
   switch (m.t) {
-    case 'welcome': NET.max = m.max || 4; break;
+    case 'welcome': NET.max = m.max || 4; NET.sess = m.sess || ''; break;
     case 'pong': if (m.s === NET.pingS) { NET.rtt = Math.round(performance.now() - NET.pingT); send({ t: 'rtt', ms: NET.rtt }); } break;
     case 'room':
       NET.code = m.code; NET.pid = m.you; NET.host = !!m.host; NET.phase = m.phase || 'lobby';
       if (typeof m.map === 'number') NET.map = m.map;
       if (NET.host) NET.map = SV.map;
+      NET.resuming = 0;
+      keepSeat();
       NET.loads = {};
       sendLoad();
       renderCoop();
       break;
     case 'lobby':
       NET.players = m.players || []; NET.max = m.max || 4;
+      if (NET.code) keepSeat();                    // the hold runs from the drop, not from the join
       if (typeof m.map === 'number' && !NET.host) NET.map = m.map;
       renderCoop();
       break;
@@ -107,15 +159,20 @@ function onMsg(m) {
       if (MP.on && MP.host) hostLateJoin(m);
       break;
     case 'left': onLeft(m.pid); break;
-    case 'kicked': NET.code = ''; NET.players = []; toastCoop('The host closed the door on you'); renderCoop(); break;
+    case 'away': case 'back': break;               // the lobby update right behind this says who
+    case 'kicked': forgetSeat(); NET.code = ''; NET.players = []; toastCoop('The host closed the door on you'); renderCoop(); break;
     case 'closed':
+      forgetSeat();
       NET.code = ''; NET.players = [];
       if (MP.on) dropOut(m.why === 'host-left' ? 'The host left' : 'Lobby closed');
       else { toastCoop(m.why === 'host-left' ? 'The host left' : 'Lobby closed'); renderCoop(); }
       break;
     case 'start': onStart(m); break;
     case 'runover': break;
-    case 'err': NET.err = m.msg || m.code; toastCoop(NET.err); renderCoop(); break;
+    case 'err':
+      NET.err = m.msg || m.code;
+      if (m.code === 'gone') { giveUpSeat(); break; }
+      toastCoop(NET.err); renderCoop(); break;
     case 'ev': onGameEv(m.from, m.d); break;
   }
 }
@@ -154,7 +211,9 @@ let listTimer = 0, listRows = [];
 
 function paintTag() {
   const t = $('coopTag'), n = $('coopNet');
-  const txt = NET.state === 'on' ? (NET.code ? 'lobby ' + NET.code : 'server up') : NET.state === 'wait' ? 'connecting…' : 'server offline';
+  const txt = NET.resuming && NET.state !== 'on' ? 'reconnecting…'
+    : NET.state === 'on' ? (NET.code ? 'lobby ' + NET.code : 'server up')
+    : NET.state === 'wait' ? 'connecting…' : 'server offline';
   if (t) { t.textContent = txt; t.className = NET.state === 'on' ? 'ok' : NET.state === 'wait' ? '' : 'err'; }
   if (n) {
     n.textContent = NET.state === 'on' ? (NET.rtt ? '● online · ' + NET.rtt + 'ms' : '● online') : NET.state === 'wait' ? 'connecting…' : '○ offline';
@@ -166,12 +225,14 @@ function openCoop() {
   mode = 'coop';
   const nm = $('coopName');
   if (nm && !nm.value) nm.value = myName() || (CHARS[SV.char] ? CHARS[SV.char].name.split(' ')[0] : '');
-  connect(() => { send({ t: 'list' }); });
+  if (seatFresh() && !NET.code) { NET.resuming = 1; NET.code = RES.code; NET.pid = RES.pid; }
+  connect(() => { if (!NET.resuming) send({ t: 'list' }); });
   renderCoop();
   show('coop');
   if (!listTimer) listTimer = setInterval(() => {
     if (mode !== 'coop') return;
     if (NET.state === 'on' && !NET.code) send({ t: 'list' });
+    if (NET.state === 'on' && NET.code) keepSeat();
     if (NET.state === 'on') { NET.pingT = performance.now(); NET.pingS = (NET.pingS + 1) & 255; send({ t: 'ping', s: NET.pingS }); }
     paintTag();
   }, 2500);
@@ -200,7 +261,9 @@ function renderCoop() {
   }
 
   $('coopRoomCode').textContent = NET.code;
-  $('coopRoomSub').textContent = NET.host ? 'share this code · you are the host' : 'waiting for the host';
+  $('coopRoomSub').textContent = NET.state !== 'on'
+    ? 'reconnecting… your seat is held'
+    : NET.host ? 'share this code · you are the host' : 'waiting for the host';
   const pl = $('coopPlayers'); pl.innerHTML = '';
   for (const p of NET.players) {
     const d = document.createElement('div');
@@ -210,7 +273,9 @@ function renderCoop() {
     const por = CHARS[ch] ? heroPortrait(ch, 34).url : '';
     d.innerHTML = '<img src="' + por + '" alt=""><div class="pn">' + esc(p.name) +
       '<i>' + (CHARS[ch] ? CHARS[ch].name : ch) + (p.rtt ? ' · ' + p.rtt + 'ms' : '') + '</i></div>' +
-      '<span class="ptag' + (p.ready ? ' rdy' : '') + '">' + (p.host ? 'HOST' : p.ready ? 'READY' : 'waiting') + '</span>';
+      '<span class="ptag' + (p.away ? '' : p.ready ? ' rdy' : '') + '">' +
+      (p.away ? 'AWAY' : p.host ? 'HOST' : p.ready ? 'READY' : 'waiting') + '</span>';
+    if (p.away) d.style.opacity = '.6';
     pl.appendChild(d);
   }
   for (let i = NET.players.length; i < NET.max; i++) {
@@ -237,14 +302,23 @@ function renderCoop() {
     ? (NET.players.length < 2 ? 'Waiting for riders to join…' : allReady ? 'Everyone is ready. Ride out.' : 'Waiting on the others to ready up.')
     : (me && me.ready ? 'Ready. The host starts the run.' : 'Hit ready when you are set.');
 
+  const away = NET.players.filter(p => p.away);
+  if (away.length) {
+    $('coopHint').textContent = away.map(p => p.name).join(', ') +
+      (away.length > 1 ? ' stepped away. Their seats are held.' : ' stepped away. Their seat is held.');
+  }
+
+  mk('Share code', '', shareCode);
   if (NET.host) {
     const b = mk('Ride out', 'pri', hostStart);
-    b.disabled = NET.players.length < 2;
+    b.disabled = NET.players.length < 2 || away.length > 0 || NET.state !== 'on';
     if (NET.players.length < 2) b.title = 'Nobody has joined yet';
+    else if (away.length) b.title = 'Waiting for ' + away.map(p => p.name).join(', ') + ' to come back';
   } else {
-    mk(me && me.ready ? 'Not ready' : 'Ready', me && me.ready ? '' : 'pri', () => send({ t: 'me', ready: !(me && me.ready) }));
+    const b = mk(me && me.ready ? 'Not ready' : 'Ready', me && me.ready ? '' : 'pri', () => send({ t: 'me', ready: !(me && me.ready) }));
+    b.disabled = NET.state !== 'on';
   }
-  mk('Leave', '', () => { send({ t: 'leave' }); NET.code = ''; NET.players = []; renderCoop(); });
+  mk('Leave', '', () => { send({ t: 'leave' }); forgetSeat(); NET.code = ''; NET.players = []; renderCoop(); });
 }
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -260,6 +334,33 @@ function paintList(rows) {
     d.onclick = () => doJoin(r.code);
     L.appendChild(d);
   }
+}
+
+// Hand the code over without leaving the game: the share sheet keeps this page
+// alive, where switching to another app does not.
+function shareCode() {
+  if (!NET.code) return;
+  const url = location.origin + location.pathname + '?lobby=' + NET.code;
+  const txt = 'Join my Rigor Mortis posse — code ' + NET.code + ' ' + url;
+  if (navigator.share) {
+    navigator.share({ title: 'Rigor Mortis co-op', text: 'Join my posse — code ' + NET.code, url: url })
+      .then(() => toastCoop('')).catch(() => {});
+    return;
+  }
+  const done = () => { const s = $('coopRoomSub'); if (s) s.textContent = 'code copied · you are the host'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(() => {});
+  else done();
+}
+
+// Drop into whichever posse has room, no code needed.
+function doQuick() {
+  const nm = ($('coopName').value || '').trim();
+  if (nm) { setName(nm); NET.name = nm; }
+  toastCoop('Looking for an open posse…');
+  connect(() => {
+    if (nm) send({ t: 'me', name: nm, char: SV.char });
+    send({ t: 'join', any: 1, char: SV.char });
+  });
 }
 
 function doJoin(code) {
@@ -310,7 +411,9 @@ function beginCoopRun(roster) {
   MP.ending = 0;
   if (SV.maps[NET.map]) { SV.map = NET.map; save(); }
   else SV.map = NET.map;                 // guest riding a map they have not bought yet
-  startRun({ pid: NET.pid, name: NET.name });
+  // the server's row wins: after a resume our local copy can be stale
+  const meRow = NET.players.find(p => p.pid === NET.pid);
+  startRun({ pid: NET.pid, name: (meRow && meRow.name) || NET.name });
   // everyone else in the party
   for (const r of roster) {
     if (r.pid === NET.pid) continue;
@@ -395,6 +498,7 @@ function leaveRun() {
   if (!MP.on) return;
   ev('all', { k: 'bye' });
   send({ t: 'leave' });
+  forgetSeat();
   MP.on = 0; MP.host = 1; NET.code = ''; NET.players = [];
   if (G) for (const pl of G.players) if (!pl.loc) pl.gone = 1;
 }
@@ -1038,6 +1142,7 @@ function wire() {
   if (b) b.onclick = () => { unlockAudio(); openCoop(); };
   const cc = $('coopCreate'); if (cc) cc.onclick = doCreate;
   const cj = $('coopJoin'); if (cj) cj.onclick = () => doJoin($('coopCode').value);
+  const cq = $('coopQuick'); if (cq) cq.onclick = doQuick;
   const ci = $('coopCode');
   if (ci) {
     ci.addEventListener('input', () => { ci.value = ci.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
@@ -1068,6 +1173,27 @@ function wire() {
   const ok = $('chOk');
   if (ok) ok.onclick = () => { if (mode === 'chest' || (G && G.pick)) afterModal(); };
   paintTag();
+
+  // Back from the app switcher: reclaim the seat at once instead of waiting out
+  // the backoff. Same when the phone decides the socket is dead on resume.
+  // Only while the co-op screen is up: being handed back into a lobby you are
+  // not looking at would be a surprise, and the seat keeps waiting either way
+  // (opening Co-op again picks it back up).
+  const wake = () => {
+    if (document.visibilityState !== 'visible' || mode !== 'coop') return;
+    if (NET.state !== 'off') return;
+    if (seatFresh() && NET.code) { NET.resuming = 1; retrySoon(true); }
+    else connect(() => send({ t: 'list' }));
+  };
+  addEventListener('visibilitychange', wake);
+  addEventListener('focus', wake);
+  addEventListener('online', wake);
+
+  // a shared ?lobby=CODE link walks straight into the posse
+  try {
+    const q = new URLSearchParams(location.search).get('lobby');
+    if (q && /^[A-Za-z0-9]{4}$/.test(q)) setTimeout(() => { openCoop(); doJoin(q); }, 50);
+  } catch (e) {}
 }
 
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', wire);

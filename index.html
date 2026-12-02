@@ -331,6 +331,7 @@ h2.ser{font-size:18px}
     <div class="note" id="coopMsg" style="margin:10px 0"></div>
     <div class="stack">
       <button class="btn pri" id="coopCreate">Start a posse</button>
+      <button class="btn" id="coopQuick">Join any open posse</button>
       <div class="joinrow"><input id="coopCode" class="codein" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" inputmode="latin" aria-label="Lobby code"><button class="btn" id="coopJoin">Join</button></div>
     </div>
     <h3 style="margin:14px 0 7px;text-align:center">Open posses</h3>
@@ -2127,7 +2128,9 @@ function update(dt){G.time+=dt;G.stampN=0;
  for(const pl of crew){if(pl.hurtFl>0)pl.hurtFl-=dt}
  G.shake=Math.max(0,G.shake-dt*20);if(G.flash>0)G.flash-=dt;prefetch(G.map,cam.x,cam.y);
  if(MP.hook.tick)MP.hook.tick(dt);
- if(mode==='play'&&P.pending>0&&!P.down)openLevelUp()}
+ // In co-op mode stays 'play' while you pick, so this has to respect G.pick:
+ // without it the cards were rebuilt and re-rolled every single frame.
+ if(mode==='play'&&P.pending>0&&!P.down&&!(G&&(G.pick||G.menu)))openLevelUp()}
 // A mate's rider: replay the movement input their client sent us.
 function updMate(dt,pl){const s=pl.S;if(!s)return;
  if(pl.down){pl.mv=0;pl.ifr-=dt;return}
@@ -2868,6 +2871,6 @@ resize();toTitle();cloudInit();if(GIFT)$('tNote').textContent='+'+GIFT+' coins Â
 </script>
 <script src="mp.js" defer onerror="window.MPFAIL=1"></script>
 <script>addEventListener('load',()=>setTimeout(()=>{if(!MP.openCoop){const b=document.getElementById('bCoop'),s=document.getElementById('coopTag');if(b)b.disabled=true;if(s){s.textContent='unavailable';s.className='err'}}},1500));</script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261202co-op').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261202co-op2').catch(()=>{}));</script>
 </body>
 </html>

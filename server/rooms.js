@@ -7,6 +7,10 @@ const CODE_ALPHABET = 'ACDEFGHJKLMNPQRTUVWXY349'; // no I/O/0/1/S/5/B/8/2/Z
 const MAX_PLAYERS = 4;
 const ROOM_IDLE_MS = 45 * 60 * 1000;
 const MAX_ROOMS = 200;
+// How long a seat is held for somebody whose socket dropped. Phones kill the
+// socket the moment you switch apps to share the code, so the lobby has to
+// outlive the connection or the code you just shared is already dead.
+const GRACE_MS = 3 * 60 * 1000;
 
 function makeCode(rooms) {
   for (let tries = 0; tries < 400; tries++) {
@@ -20,7 +24,8 @@ function makeCode(rooms) {
 class Room {
   constructor(code, opts) {
     this.code = code;
-    this.players = new Map(); // pid -> player
+    this.players = new Map(); // pid -> live connection
+    this.away = new Map();    // pid -> parked seat, waiting out GRACE_MS
     this.map = typeof opts.map === 'number' ? opts.map : 0;
     this.name = (opts.name || '').slice(0, 24);
     this.public = !!opts.public;
@@ -32,8 +37,31 @@ class Room {
   }
   get host() { return this.players.get(this.hostPid) || null; }
   freePid() {
-    for (let i = 0; i < MAX_PLAYERS; i++) if (!this.players.has(i)) return i;
+    for (let i = 0; i < MAX_PLAYERS; i++) if (!this.players.has(i) && !this.away.has(i)) return i;
     return -1;
+  }
+  get seats() { return this.players.size + this.away.size; }
+  get hostAway() { return this.away.has(this.hostPid); }
+  // Hold somebody's seat instead of dropping them: same pid, same name, same
+  // loadout when they come back.
+  park(conn) {
+    this.away.set(conn.pid, {
+      pid: conn.pid, name: conn.name, char: conn.char, ready: !!conn.ready,
+      sess: conn.sess, at: Date.now(),
+    });
+    this.players.delete(conn.pid);
+    this.touched = Date.now();
+  }
+  unpark(conn, pid, sess) {
+    const seat = this.away.get(pid);
+    if (!seat || !sess || seat.sess !== sess) return false;
+    if (this.players.has(pid)) return false;
+    this.away.delete(pid);
+    conn.name = seat.name;
+    conn.char = seat.char;
+    conn.ready = seat.ready;
+    this.add(conn, pid);
+    return true;
   }
   add(conn, pid) {
     conn.pid = pid;
@@ -46,14 +74,18 @@ class Room {
     this.touched = Date.now();
   }
   list() {
-    return [...this.players.values()].map(c => ({
+    const rows = [...this.players.values()].map(c => ({
       pid: c.pid, name: c.name, char: c.char, ready: !!c.ready, host: c.pid === this.hostPid, rtt: c.rtt | 0,
     }));
+    for (const s of this.away.values()) {
+      rows.push({ pid: s.pid, name: s.name, char: s.char, ready: s.ready, host: s.pid === this.hostPid, rtt: 0, away: true });
+    }
+    return rows.sort((a, b) => a.pid - b.pid);
   }
   info() {
     return {
       code: this.code, name: this.name, map: this.map, phase: this.phase,
-      players: this.players.size, max: MAX_PLAYERS,
+      players: this.seats, max: MAX_PLAYERS, hostAway: this.hostAway,
       host: this.host ? this.host.name : '', age: Date.now() - this.created,
     };
   }
@@ -79,7 +111,7 @@ class Rooms {
   constructor(log) {
     this.rooms = new Map();
     this.log = log || (() => {});
-    this.gcTimer = setInterval(() => this.gc(), 60 * 1000);
+    this.gcTimer = setInterval(() => this.gc(), 5 * 1000);
     if (this.gcTimer.unref) this.gcTimer.unref();
   }
   create(conn, opts) {
@@ -92,37 +124,78 @@ class Rooms {
     this.log(`room ${code} created by ${conn.name}`);
     return { room };
   }
-  join(conn, code) {
-    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-    const room = this.rooms.get(code);
+  // Pick the posse a "join any" request should land in: open, public, still in
+  // the lobby, host actually present. Fullest first so posses fill up instead
+  // of everyone sitting alone.
+  pickOpen() {
+    let best = null;
+    for (const r of this.rooms.values()) {
+      if (!r.public || r.phase !== 'lobby' || r.hostAway) continue;
+      if (r.seats >= MAX_PLAYERS) continue;
+      if (!best || r.seats > best.seats || (r.seats === best.seats && r.created < best.created)) best = r;
+    }
+    return best;
+  }
+  join(conn, code, opts) {
+    let room;
+    if (opts && opts.any) {
+      room = this.pickOpen();
+      if (!room) return { err: 'none', msg: 'No open posses right now — start one' };
+    } else {
+      code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+      room = this.rooms.get(code);
+    }
     if (!room) return { err: 'nf', msg: 'No lobby with that code' };
     if (room.phase === 'run') return { err: 'started', msg: 'That run already started' };
     const pid = room.freePid();
     if (pid < 0) return { err: 'full', msg: 'That lobby is full' };
     room.add(conn, pid);
-    this.log(`room ${code}: ${conn.name} joined as pid ${pid}`);
+    this.log(`room ${room.code}: ${conn.name} joined as pid ${pid}`);
+    return { room };
+  }
+  resume(conn, code, pid, sess) {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    const room = this.rooms.get(code);
+    if (!room) return { err: 'gone', msg: 'That lobby is gone' };
+    if (conn.room && conn.room !== room) this.drop(conn);
+    if (!room.unpark(conn, pid | 0, sess)) return { err: 'gone', msg: 'Your seat was given away' };
+    this.log(`room ${room.code}: pid ${conn.pid} came back`);
+    room.broadcast({ t: 'back', pid: conn.pid });
+    room.broadcast(room.lobbyState());
     return { room };
   }
   publicList() {
     const out = [];
     for (const r of this.rooms.values()) {
-      if (!r.public || r.phase !== 'lobby' || r.players.size >= MAX_PLAYERS) continue;
+      if (!r.public || r.phase !== 'lobby' || r.hostAway) continue;
+      if (r.seats >= MAX_PLAYERS) continue;
       out.push(r.info());
     }
     out.sort((a, b) => b.players - a.players || a.age - b.age);
     return out.slice(0, 40);
   }
-  drop(conn) {
+  // hard: the player chose to go (Leave, kicked). soft: the socket died, which
+  // on a phone usually just means they switched apps -- hold the seat.
+  drop(conn, soft) {
     const room = conn.room;
     if (!room) return;
     conn.room = null;
     if (!room.players.get(conn.pid) || room.players.get(conn.pid) !== conn) return;
+    if (soft && room.phase === 'lobby' && conn.sess) {
+      room.park(conn);
+      room.broadcast({ t: 'away', pid: conn.pid });
+      room.broadcast(room.lobbyState());
+      this.log(`room ${room.code}: pid ${conn.pid} went away (seat held)`);
+      return;
+    }
     room.remove(conn.pid);
-    if (conn.pid === room.hostPid || room.players.size === 0) {
+    room.away.delete(conn.pid);
+    if (conn.pid === room.hostPid || room.seats === 0) {
       // host left: the simulation is gone, so the room dies with it
       room.broadcast({ t: 'closed', why: room.players.size ? 'host-left' : 'empty' });
       for (const c of room.players.values()) c.room = null;
       room.players.clear();
+      room.away.clear();
       this.rooms.delete(room.code);
       this.log(`room ${room.code} closed (host left)`);
     } else {
@@ -133,8 +206,25 @@ class Rooms {
   }
   gc() {
     const now = Date.now();
+    for (const r of [...this.rooms.values()]) {
+      for (const seat of [...r.away.values()]) {
+        if (now - seat.at <= GRACE_MS) continue;
+        r.away.delete(seat.pid);
+        if (seat.pid === r.hostPid) {
+          r.broadcast({ t: 'closed', why: 'host-left' });
+          for (const c of r.players.values()) c.room = null;
+          r.players.clear();
+          this.rooms.delete(r.code);
+          this.log(`room ${r.code} closed (host never came back)`);
+          break;
+        }
+        r.broadcast({ t: 'left', pid: seat.pid });
+        r.broadcast(r.lobbyState());
+        this.log(`room ${r.code}: pid ${seat.pid} never came back`);
+      }
+    }
     for (const [code, r] of this.rooms) {
-      if (r.players.size === 0 || now - r.touched > ROOM_IDLE_MS) {
+      if (r.seats === 0 || now - r.touched > ROOM_IDLE_MS) {
         r.broadcast({ t: 'closed', why: 'idle' });
         for (const c of r.players.values()) c.room = null;
         this.rooms.delete(code);

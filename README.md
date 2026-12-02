@@ -25,6 +25,14 @@ How it fits together:
 - **Each rider levels on their own.** Only the rider who levelled stops to pick a card; the
   run carries on for everyone else. XP, weapons, relics and masteries stay personal, the
   world is shared.
+- **Your seat outlives your connection.** Switching apps on a phone kills the
+  websocket, so the server holds your seat (and the lobby) for three minutes and
+  the game quietly climbs back into it. A dropped rider shows as AWAY, the host
+  cannot ride out until they are back, and the code you shared keeps working.
+  Leaving on purpose really leaves.
+- **Joining.** By code, by tapping a posse in the open list, with *Join any open
+  posse* (no code at all), or from a shared `?lobby=CODE` link. **Share code**
+  in the lobby uses the phone's share sheet, which does not background the game.
 - **Going down instead of dying.** A downed rider bleeds out for 45 s; a mate standing over
   them for a few seconds brings them back on half health. When the whole posse is down the
   run ends — no solo revive minigame in co-op.

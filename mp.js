@@ -1213,6 +1213,8 @@ function applySnap(dt) {
   if (d > 90 || s.me.down) { pl.x = hx; pl.y = hy; }
   else if (d > 1.2) { const f = Math.min(1, dt * 7); pl.x += dx * f; pl.y += dy * f; }
   if (pl.hp > s.me.hp + .5) { pl.hurtFl = .25; sfx('hurt'); G.shake = Math.min(8, G.shake + 3); }
+  // the host does the collecting, so the chime has to come off the XP going up
+  if (s.me.xp > pl.xp + .01 || s.me.lv > pl.lv) sfx('gem');
   pl.hp = s.me.hp; pl.xp = s.me.xp; pl.coins = s.me.coins;
   if (s.me.lv > pl.lv) pl.lv = s.me.lv;
   pl.xpNext = xpFor(pl.lv);
@@ -1285,10 +1287,21 @@ function applySnap(dt) {
   }
   G.eMap = next;
 
+  // Gems carry no id, but the host's array keeps its order, so while the count
+  // is unchanged index i is the same gem in both snapshots — enough to slide a
+  // gem that is flying towards you instead of hopping it 16 times a second.
+  const ag = a && a !== s && a.gems.length === s.gems.length ? a.gems : null;
   G.gems.length = 0;
-  for (const g of s.gems) G.gems.push({ x: g.x, y: g.y, v: [1, 5, 20, 60][g.tier], big: g.big ? 1 : 0, m: 0, sp: 0 });
+  for (let i = 0; i < s.gems.length; i++) {
+    const g = s.gems[i], o = ag ? ag[i] : null;
+    G.gems.push({ x: o ? lerp2(o.x, g.x) : g.x, y: o ? lerp2(o.y, g.y) : g.y, v: [1, 5, 20, 60][g.tier], big: g.big ? 1 : 0, m: 0, sp: 0 });
+  }
+  const ak = a && a !== s && a.picks.length === s.picks.length ? a.picks : null;
   G.picks.length = 0;
-  for (const q of s.picks) G.picks.push({ x: q.x, y: q.y, k: q.k, big: q.big ? 1 : 0, kind: q.kind, m: 0, sp: 0 });
+  for (let i = 0; i < s.picks.length; i++) {
+    const q = s.picks[i], o = ak ? ak[i] : null;
+    G.picks.push({ x: o ? lerp2(o.x, q.x) : q.x, y: o ? lerp2(o.y, q.y) : q.y, k: q.k, big: q.big ? 1 : 0, kind: q.kind, m: 0, sp: 0 });
+  }
 
   // other riders' shots: keep ours (predicted) and replace theirs
   G.projs = G.projs.filter(p => p.o === pl.pid && !p.dead);

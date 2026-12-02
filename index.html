@@ -1321,7 +1321,7 @@ function mineFar(L,minFrac){const C=L.C,dist=new Int16Array(L.N).fill(-1),sx=Mat
  const c=[];for(let i=0;i<L.N;i++)if(dist[i]>=mx*minFrac&&!L.solid[i]&&!L.rail[i]&&!L.bridge[i])c.push(i);const i=c[(R()*c.length)|0];return[(i%C+.5)*L.T,(((i/C)|0)+.5)*L.T]}
 function mineEnter(d,first){const m=G.mine,L=mineLayout(d);m.depth=d;m.L=L;FM=L;for(const b of L.braz){b.lit=0;b.ch=0}m.cart=null;m.rocks=[];m.key=0;m.keyPos=L.lift?mineFar(L,.72):null;G.picks=G.picks.filter(k=>k.k==='chest');for(let i=0;i<3;i++){const p=mineFar(L,.35);G.picks.push({k:'oil',x:p[0],y:p[1],st:1})}P.x=L.start[0];P.y=L.start[1];cam.x=P.x;cam.y=P.y;G.kino=kinoInit();CC.clear();DEC.clear();P.dmul=1+.25*(d-1);
  if(!first){banner('DEPTH '+d,d>=MDEPTH?'The bottom. Mind the lava':'×'+P.dmul.toFixed(2)+' XP & coins · something new hunts here');sfx('boss')}}
-function mineDescend(){const m=G.mine;if(m.desc>0||m.depth>=MDEPTH||!m.key)return;m.desc=2.8;m.swap=0;for(const e of G.enemies)if(!e.boss){e.dead=1;if(e.pod)G.podCount--}for(const g of G.gems)if(!g.dead){g.dead=1;addXP(g.v)}G.projs.length=0;G.mshots&&(G.mshots.length=0);sfx('boom');G.shake=Math.max(G.shake||0,6)}
+function mineDescend(){const m=G.mine;if(m.desc>0||m.depth>=MDEPTH||!m.key)return;m.desc=2.8;m.swap=0;for(const e of G.enemies)if(!e.boss){e.dead=1;if(e.pod)G.podCount--}{const was=P;for(const g of G.gems)if(!g.dead){g.dead=1;const o=g.o&&!g.o.gone?g.o:was;use(o);addXP(g.v)}use(was)}G.projs.length=0;G.mshots&&(G.mshots.length=0);sfx('boom');G.shake=Math.max(G.shake||0,6)}
 function updMine(dt){const m=G.mine,K=FM,k=G.kino;
  if(m.desc>0){m.desc-=dt;if(!m.swap&&m.desc<1.4){m.swap=1;mineEnter(m.depth+1);G.wave.brk=Math.max(G.wave.brk,4)}const LF2=FM.lift||{x:FM.start[0]-60,y:FM.start[1]};let i=0;
   for(const pl of G.players){if(pl.gone)continue;pl.ifr=Math.max(pl.ifr,.5);pl.x=LF2.x+(m.swap?60:0)+(i%2?22:-22)*(i>1?1:0);pl.y=LF2.y+(i>1?20:0);i++;if(pl.loc){cam.x=pl.x;cam.y=pl.y}}return}
@@ -2114,13 +2114,32 @@ function updEnemies(dt){
   if(!e.ghost&&!e.dash)for(const b of G.blds)if(e.x>b.x-e.r-20&&e.x<b.x+b.w+e.r+20&&e.y>b.y-e.r-20&&e.y<b.y+b.h+e.r+20)pushOut(e,e.r*.8,bWalls(b));
   if(G.map.fixed&&!e.ghost)tilePush(e,Math.min(e.r*.7,17));const dx=T.x-e.x,dy=T.y-e.y,r2=e.r*.8+12;if(e.type==='bomber'&&dx*dx+dy*dy<34*34){use(T);killEnemy(e);continue}if(dx*dx+dy*dy<r2*r2){if(T.shieldT>0){if(e.shk===undefined||G.time-e.shk>.3){e.shk=G.time;hitEnemy(e,(10+T.lv*.6)*T.S.might,-dx,-dy,2)}}else hurt(e.dmg,e.elite?'elite'+e.elite:e.type,false,T)}}}
 function addXP(v){const pl=P,xv=v*S.growth*G.map.xp*(pl.dmul||1);pl.xp+=xv;pl.st.xp+=xv;while(pl.xp>=pl.xpNext){pl.xp-=pl.xpNext;pl.lv++;pl.xpNext=xpFor(pl.lv);pl.pending++;if(pl.lv>G.plv)G.plv=pl.lv;if(MP.hook.levelUp)MP.hook.levelUp(pl)}}
-function updPicks(dt){const mg2=S.magnet*S.magnet;
- for(const g of G.gems){if(g.dead)continue;const dx=P.x-g.x,dy=P.y-g.y,d2=dx*dx+dy*dy;if(!g.m&&d2<mg2)g.m=1;if(g.m){g.sp+=(g.sp<1?160:0)+900*dt;const d=Math.sqrt(d2)||1,st=Math.min(d,g.sp*dt);g.x+=dx/d*st;g.y+=dy/d*st;if(d<14){g.dead=1;if(g===G.overflow)G.overflow=null;addXP(g.v);sfx('gem')}}}
+// A gem or pickup belongs to ONE rider: the nearest one that has it in magnet
+// range, and it stays theirs until it is picked up or they go down. Running
+// this per rider instead meant every rider tugged at every magnetised gem, so
+// orbs next to you drifted off to whoever else was on the map and the XP went
+// to them. In solo there is one rider, so nothing changes.
+function pickOwner(it){const cur=it.o;
+ if(cur&&!cur.gone&&!cur.down&&G.players.indexOf(cur)>=0)return cur;
+ let best=null,bd=1e18;
+ for(const pl of G.players){if(pl.gone||pl.down)continue;const s=pl.S;if(!s)continue;
+  const dx=pl.x-it.x,dy=pl.y-it.y,d2=dx*dx+dy*dy;if(d2<s.magnet*s.magnet&&d2<bd){bd=d2;best=pl}}
+ return it.o=best}
+function updPicks(dt){const was=P;
+ for(const g of G.gems){if(g.dead)continue;const o=pickOwner(g);if(!o){g.sp=0;continue}
+  g.sp+=(g.sp<1?160:0)+900*dt;const dx=o.x-g.x,dy=o.y-g.y,d=Math.hypot(dx,dy)||1,st=Math.min(d,g.sp*dt);
+  g.x+=dx/d*st;g.y+=dy/d*st;
+  if(d<14){g.dead=1;if(g===G.overflow)G.overflow=null;use(o);addXP(g.v);if(o.loc)sfx('gem')}}
  compact(G.gems);
- for(const k of G.picks){if(k.dead)continue;const dx=P.x-k.x,dy=P.y-k.y,d2=dx*dx+dy*dy;if(k.k==='chest'){if(d2<26*26){k.dead=1;openChest(k.kind)}continue}
-  if(!k.m&&d2<mg2)k.m=1;if(k.m){k.sp=(k.sp||160)+900*dt;const d=Math.sqrt(d2)||1,st=Math.min(d,k.sp*dt);k.x+=dx/d*st;k.y+=dy/d*st;if(d<14){k.dead=1;collect(k)}}}
- compact(G.picks)}
-function collect(k){switch(k.k){case'coin':P.coins+=k.v*S.greed*G.map.gold*(P.dmul||1);break;case'oil':if(G.mine)G.mine.oil=Math.min(100,G.mine.oil+30);sfx('heal');banner('Lamp oil','+30 lantern');sfx('coin');break;case'heal':heal(30);sfx('heal');break;case'magnet':for(const g of G.gems)g.m=1;sfx('evolve');break;case'bomb':blast();break;case'insta':P.instaT=12;banner('INSTA-KILL','Everything dies in one hit');sfx('boss');break;case'rapid':P.rapidT=12;banner('RAPID FIRE','Every weapon fires twice as fast');sfx('evolve');break;case'invuln':P.invT=10;banner('INVULNERABLE','Nothing can touch you');sfx('chest');break}}
+ for(const k of G.picks){if(k.dead)continue;
+  if(k.k==='chest'){for(const pl of G.players){if(pl.gone||pl.down)continue;const dx=pl.x-k.x,dy=pl.y-k.y;
+   if(dx*dx+dy*dy<26*26){k.dead=1;use(pl);openChest(k.kind);break}}continue}
+  const o=pickOwner(k);if(!o)continue;
+  k.sp=(k.sp||160)+900*dt;const dx=o.x-k.x,dy=o.y-k.y,d=Math.hypot(dx,dy)||1,st=Math.min(d,k.sp*dt);
+  k.x+=dx/d*st;k.y+=dy/d*st;
+  if(d<14){k.dead=1;use(o);collect(k)}}
+ compact(G.picks);use(was)}
+function collect(k){switch(k.k){case'coin':P.coins+=k.v*S.greed*G.map.gold*(P.dmul||1);break;case'oil':if(G.mine)G.mine.oil=Math.min(100,G.mine.oil+30);sfx('heal');banner('Lamp oil','+30 lantern');sfx('coin');break;case'heal':heal(30);sfx('heal');break;case'magnet':{const o=P;for(const g of G.gems)g.o=o;}sfx('evolve');break;case'bomb':blast();break;case'insta':P.instaT=12;banner('INSTA-KILL','Everything dies in one hit');sfx('boss');break;case'rapid':P.rapidT=12;banner('RAPID FIRE','Every weapon fires twice as fast');sfx('evolve');break;case'invuln':P.invT=10;banner('INVULNERABLE','Nothing can touch you');sfx('chest');break}}
 function updGas(dt){if(!G.gas.length)return;for(const c of G.gas){c.life-=dt;if(c.life<=0)c.dead=1}compact(G.gas);
  for(const pl of G.players){if(pl.gone||pl.down)continue;let inG=false;for(const c of G.gas)if(Math.hypot(pl.x-c.x,pl.y-c.y)<c.r*(c.life<1?c.life:1)){inG=true;break}
   if(inG){pl.gasT=(pl.gasT||0)-dt;if(pl.gasT<=0){pl.gasT=.45;hurt(4*(1+G.time/900),'gas',true,pl)}}else pl.gasT=0}}
@@ -2147,7 +2166,7 @@ function update(dt){G.time+=dt;G.stampN=0;
  use(G.me);
  updEnemies(dt);updProjs(dt);compact(G.enemies);
  // 3. pickups are magnetised by whoever is closest to them
- for(const pl of crew){if(pl.gone||pl.down)continue;use(pl);updPicks(dt)}
+ updPicks(dt);
  use(G.me);updMisc(dt);if(crew.length>1)updDowned(dt);
  for(const pl of crew){if(pl.hurtFl>0)pl.hurtFl-=dt}
  G.shake=Math.max(0,G.shake-dt*20);if(G.flash>0)G.flash-=dt;prefetch(G.map,cam.x,cam.y);
@@ -2896,6 +2915,6 @@ resize();toTitle();cloudInit();if(GIFT)$('tNote').textContent='+'+GIFT+' coins �
 <script src="mp.js" defer onerror="window.MPFAIL=1"></script>
 <script src="voice.js" defer onerror="window.VOICEFAIL=1"></script>
 <script>addEventListener('load',()=>setTimeout(()=>{if(!MP.openCoop){const b=document.getElementById('bCoop'),s=document.getElementById('coopTag');if(b)b.disabled=true;if(s){s.textContent='unavailable';s.className='err'}}},1500));</script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261202voice1').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261202gems1').catch(()=>{}));</script>
 </body>
 </html>

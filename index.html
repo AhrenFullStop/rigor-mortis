@@ -422,7 +422,8 @@ h2.ser{font-size:18px}
 .rnm{text-align:center;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px}
 .rnm .stg{font-size:clamp(22px,6.4vw,28px);line-height:1.1}.rnm .stgsub{margin:0}
 .sttl{appearance:none;border:0;background:none;cursor:pointer;font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:13.5px;color:var(--acc);padding:2px 8px;min-height:18px}.sttl span{font-style:normal;font-family:inherit;font-size:11px;color:var(--dim);letter-spacing:.06em}
-.dollg{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-height:0}
+.dbody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:inherit}
+.dollg{position:relative;display:flex;align-items:center;justify-content:center;flex:none}
 .dollg .slots{position:absolute;top:50%;transform:translateY(-50%);z-index:2}.dollg #slotsL{left:0}.dollg #slotsR{right:0}
 .slots{display:flex;flex-direction:column;gap:10px;align-items:center}
 .slot{appearance:none;font:inherit;color:var(--ink);width:62px;padding:0;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -434,8 +435,8 @@ h2.ser{font-size:18px}
 .slot small{font-size:9.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .slot:active .sic{transform:scale(.94)}
 .stage{appearance:none;font:inherit;color:inherit;position:relative;border:0;padding:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:0}
-.doll #pv{height:min(100%,48vh,420px);width:auto;max-width:100%;aspect-ratio:1;border-radius:0;background:none;border:0}
-.stage{justify-content:center;height:100%;width:100%}
+.doll #pv{width:100%;border-radius:0;background:none;border:0}
+.stage{justify-content:center;width:100%}
 .statc{appearance:none;font:inherit;color:var(--ink);display:flex;align-items:center;gap:12px;flex:none;text-align:left;cursor:pointer;padding:8px 14px 8px 8px;border-radius:16px;border:1px solid rgba(122,200,255,.28);background:linear-gradient(90deg,rgba(122,200,255,.1),rgba(122,200,255,.02))}
 .statc canvas{width:52px;height:52px;flex:none}.statc span{flex:1;min-width:0}.statc b{display:block;font-family:Rye,Georgia,serif;font-weight:400;font-size:17px;letter-spacing:.04em}.statc small{display:block;font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .statc .chev{font-style:normal;font-size:22px;color:var(--dim)}.statc:active{transform:scale(.98)}
@@ -468,7 +469,7 @@ h2.ser{font-size:18px}
 .rchg{flex:none;font-size:12.5px;font-weight:900;color:var(--acc);padding:7px 12px;border-radius:99px;border:1px solid rgba(255,207,106,.35);background:rgba(255,207,106,.08)}
 #maps .phead h2{white-space:nowrap;font-size:clamp(15px,4.6vw,20px)}
 #maps .row .btn{flex:1}
-@media (max-height:700px){.dollg{min-height:200px}.statc canvas{width:40px;height:40px}.statc{padding:5px 12px 5px 6px}.doll .pwr .perk{display:none}.slot .sic{width:50px;height:50px}.slots{gap:6px}.slot{width:54px}}
+@media (max-height:700px){.statc canvas{width:40px;height:40px}.statc{padding:5px 12px 5px 6px}.doll .pwr .perk{display:none}.slot .sic{width:50px;height:50px}.slots{gap:6px}.slot{width:54px}}
 </style>
 </head>
 <body>
@@ -531,6 +532,7 @@ h2.ser{font-size:18px}
 
 <div id="shop" class="scr dim"><div class="panel wide full doll">
   <div class="dtop"><button class="xbtn" id="sBack" aria-label="Back">✕</button><button class="rost" id="rRoster"><span class="rfaces" id="rFaces"></span><span>Riders</span></button><span class="coinline pill"><span class="coin"></span><span id="sCoins">0</span></span></div>
+  <div class="dbody">
   <div class="rnm"><div class="stg" id="stageName"></div><div class="stgsub" id="stageNext"></div><button class="sttl" id="stTitle"></button></div>
   <div class="dollg">
     <div class="slots" id="slotsL"></div>
@@ -541,6 +543,7 @@ h2.ser{font-size:18px}
   <div id="unlockBox" class="unlock"></div>
   <button class="statc" id="statC"><canvas id="miniR" width="120" height="120"></canvas><span><b>Stats</b><small id="statS"></small></span><i class="chev">›</i></button>
   <div class="dbtns" id="dBtns"></div>
+  </div>
   <div class="toast" id="sToast"></div>
   <div class="sheet" id="sheet"><div class="shd"><i class="grab"></i><b id="shTitle"></b><button class="shx" id="shClose" aria-label="Close">✕</button></div><div id="shopList" class="list scroll"></div></div>
 </div></div>
@@ -800,7 +803,7 @@ function stageOf(tr){let s=0;for(let i=0;i<STAGES.length;i++)if(tr>=STAGES[i].ne
 const cv=$('c'),ctx=cv.getContext('2d');
 let BASEZOOM=1,CCMAX=26,W=1,H=1,DPR=1,ZOOM=1,VW=1,VH=1,BS=1,SAFE_T=0;
 const DC=new Map(),CC=new Map();
-function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';BASEZOOM=clamp(Math.min(W,H)/470,.7,1.8);ZOOM=BASEZOOM;VW=W/ZOOM;VH=H/ZOOM;const nb=clamp(Math.round(BASEZOOM*DPR*4)/4,1,1.5);if(nb!==BS){BS=nb;CC.clear()}SAFE_T=$('safe').getBoundingClientRect().height||0;const p=$('pv');p.width=p.height=Math.round(230*DPR)}
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';BASEZOOM=clamp(Math.min(W,H)/470,.7,1.8);ZOOM=BASEZOOM;VW=W/ZOOM;VH=H/ZOOM;const nb=clamp(Math.round(BASEZOOM*DPR*4)/4,1,1.5);if(nb!==BS){BS=nb;CC.clear()}SAFE_T=$('safe').getBoundingClientRect().height||0;const p=$('pv');PVK=''}
 addEventListener('resize',resize);
 
 // ================= asset generation
@@ -2543,16 +2546,23 @@ const maxX=W/2-52;let x=bx,y=top+17;for(const w of P.weapons){if(x+25>maxX){x=bx
  drawHuntHUD(c);
  if(joy.on){c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=2;c.beginPath();c.arc(joy.sx,joy.sy,50,0,TAU);c.stroke();let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const d=Math.hypot(dx,dy);if(d>50){dx*=50/d;dy*=50/d}c.fillStyle='rgba(255,255,255,.3)';c.beginPath();c.arc(joy.sx+dx,joy.sy+dy,20,0,TAU);c.fill()}}
 function fitCreature(g,T,size,mv,noShadow){const k=size/140;g.setTransform(k,0,0,k,0,0);const s=creatureSize(T),left=s*1.15,right=s*(1.45+.07*Math.min(T.horns,6)),height=s*(3.55+(T.stage>=5?.55:0)+(T.halo?.45:0)+.05*T.stage),sc=Math.min(118/(left+right),112/height);g.translate(11+left*sc+(118-(left+right)*sc)/2,128);if(!noShadow)g.drawImage(SHADOW,-s*1.1*sc,-s*.3*sc,s*2.2*sc,s*.6*sc);g.scale(sc,sc);drawCreature(g,T,TT,mv,1)}
-function drawPreview(){const c=$('pv'),g=c.getContext('2d'),w=c.width,h=c.height,id=LOOK,C=CHARS[id];g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
- const pc=lookOf(id).comp,hasPet=SV.chars[id].own&&pc&&PETS[pc],hx=hasPet?w*.44:w*.5,fy0=h*.9;
- const S0=heroSet(id),mv=(TT%6)>3,fr=mv?S0.walk[Math.floor(TT*9)%4]:S0.idle[Math.floor(TT*1.6)%2],k=Math.max(1,Math.min(Math.floor(h*.74/fr.height),Math.floor(w*.4/fr.width)));
- const pi=hasPet?petArt(pc):null,pk=hasPet?Math.max(1,Math.min(Math.round(k*.9),Math.floor(w*.2/pi.width))):0,px=w*.7,fl=hasPet&&PETS[pc].fly,fy=fl?-h*.14+Math.sin(TT*3)*k:0,pcy=hasPet?fy0-pi.height*pk*.45+fy:0;
- // the light: drawn first, then feathered to nothing well inside the edges so it never shows a box
+// The stage is sized to the rider, not the other way round: the rider takes the
+// biggest whole-pixel scale that fits between the slot columns, and the canvas
+// is exactly as tall as that needs, so there is never dead air above them.
+let PVK='';
+function drawPreview(){const c=$('pv'),id=LOOK,C=CHARS[id],own=SV.chars[id].own,pc=lookOf(id).comp,hasPet=!!(own&&pc&&PETS[pc]),dpr=Math.min(2,window.devicePixelRatio||1);
+ const cw=c.parentNode.clientWidth||300,sl=own?($('slotsL').offsetWidth||62):0,sh=own?($('slotsL').offsetHeight||0):0,fw=cw-2*sl-12,k=Math.max(3,Math.min(Math.floor(fw/(hasPet?32:28)),Math.floor(innerHeight*.4/38))),ch=Math.max(sh,38*k+4*k+10);
+ const key=cw+'|'+ch+'|'+dpr;if(key!==PVK){PVK=key;c.style.height=ch+'px';c.width=Math.round(cw*dpr);c.height=Math.round(ch*dpr)}
+ const g=c.getContext('2d'),w=c.width,h=c.height,kk=Math.max(1,Math.round(k*dpr));g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+ const hx=w/2-(hasPet?2*kk:0),fy0=h-3*kk-4*dpr;
+ const S0=heroSet(id),mv=(TT%6)>3,fr=mv?S0.walk[Math.floor(TT*9)%4]:S0.idle[Math.floor(TT*1.6)%2];
+ const pi=hasPet?petArt(pc):null,pk=hasPet?Math.max(1,Math.round(kk*.85)):0,px=hx+11*kk,fl=hasPet&&PETS[pc].fly,fy=fl?-14*kk+Math.sin(TT*3)*kk:0,pcy=hasPet?fy0-pi.height*pk*.45+fy:0;
+ // the light, feathered to nothing well inside the edges so it never shows a box
  const glow=(x,y,r,c0,c1)=>{const q=g.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,c0);q.addColorStop(.55,c1);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,w,h)};
- glow(hx,h*.6,w*.36,rgba(C.col,.4),rgba(C.col,.12));if(hasPet)glow(px,pcy,Math.max(pi.width,pi.height)*pk*.85,'rgba(255,236,200,.32)','rgba(255,207,106,.12)');
- g.save();g.globalCompositeOperation='destination-in';g.translate(w/2,h*.56);const m=g.createRadialGradient(0,0,w*.2,0,0,w*.48);m.addColorStop(0,'#000');m.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=m;g.fillRect(-w,-h,2*w,2*h);g.restore();
- g.imageSmoothingEnabled=false;g.drawImage(SHADOW,hx-k*10,fy0-k*3,k*20,k*6);g.drawImage(fr,Math.round(hx-14*k),Math.round(fy0-fr.height*k+2*k),fr.width*k,fr.height*k);
- if(hasPet){g.globalAlpha=.55;g.drawImage(SHADOW,px-pi.width*pk*.45,fy0-k*2,pi.width*pk*.9,k*4);g.globalAlpha=1;g.drawImage(pi,Math.round(px-pi.width*pk/2),Math.round(fy0-pi.height*pk+fy),pi.width*pk,pi.height*pk)}}
+ glow(hx,fy0-19*kk,24*kk,rgba(C.col,.4),rgba(C.col,.12));if(hasPet)glow(px,pcy,Math.max(pi.width,pi.height)*pk*.85,'rgba(255,236,200,.32)','rgba(255,207,106,.12)');
+ g.save();g.globalCompositeOperation='destination-in';g.translate(w/2,h*.55);g.scale(1,h/w);const m=g.createRadialGradient(0,0,w*.18,0,0,w*.5);m.addColorStop(0,'#000');m.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=m;g.fillRect(-w,-w,2*w,2*w);g.restore();
+ g.imageSmoothingEnabled=false;g.drawImage(SHADOW,hx-kk*10,fy0-kk*3,kk*20,kk*6);g.drawImage(fr,Math.round(hx-14*kk),Math.round(fy0-fr.height*kk+2*kk),fr.width*kk,fr.height*kk);
+ if(hasPet){g.globalAlpha=.55;g.drawImage(SHADOW,px-pi.width*pk*.45,fy0-kk*2,pi.width*pk*.9,kk*4);g.globalAlpha=1;g.drawImage(pi,Math.round(px-pi.width*pk/2),Math.round(fy0-pi.height*pk+fy),pi.width*pk,pi.height*pk)}}
 let EV=null;const EVOFF=mk(4,4);
 function startEvo(from,to){EV={t:0,from,to,s1:0,s2:0,flip:-1};mode='evo';$('evText').innerHTML=`What? <b>${STAGES[from.stage].name}</b> is evolving!`;$('evOk').style.visibility='hidden';show('evo');sfx('lvl')}
 function drawEvo(dt){EV.t+=dt;const c=$('evc'),w=c.width,g=c.getContext('2d'),t=EV.t,k=w/140;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.setTransform(k,0,0,k,0,0);

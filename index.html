@@ -411,14 +411,19 @@ h2.ser{font-size:18px}
 @keyframes panUp{from{transform:translateY(55%);opacity:0}to{transform:none;opacity:1}}
 
 /* ===== Loadout: the paper doll */
-.panel.full.doll{height:auto;max-height:100%}
+.panel.full.doll{height:100%;max-height:100%}
 #shop{justify-content:center}
 .doll .phead{align-items:center}
-.rsw{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
-.rarr{appearance:none;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:900 22px/1 Georgia,serif;cursor:pointer;padding:0 0 3px}
-.rarr:active{transform:scale(.92)}
-.rnm{min-width:0;text-align:center;flex:1}.rnm .stg{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnm .stgsub{margin-top:3px}
-.dollg{display:grid;grid-template-columns:62px 1fr 62px;gap:10px;align-items:center;flex:none}
+.dtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.xbtn{appearance:none;flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font-size:16px;cursor:pointer}
+.xbtn:active,.rost:active{transform:scale(.94)}
+.rost{appearance:none;font:inherit;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 6px;border-radius:99px;border:1px solid rgba(255,207,106,.35);background:rgba(255,207,106,.08);color:var(--acc);font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.rfaces{display:flex}.rfaces img{width:26px;height:26px;border-radius:50%;border:2px solid #1c1412;background:#0c0909;image-rendering:pixelated;margin-left:-9px}.rfaces img:first-child{margin-left:0}
+.rnm{text-align:center;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+.rnm .stg{font-size:clamp(22px,6.4vw,28px);line-height:1.1}.rnm .stgsub{margin:0}
+.sttl{appearance:none;border:0;background:none;cursor:pointer;font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:13.5px;color:var(--acc);padding:2px 8px;min-height:18px}.sttl span{font-style:normal;font-family:inherit;font-size:11px;color:var(--dim);letter-spacing:.06em}
+.dollg{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-height:0}
+.dollg .slots{position:absolute;top:50%;transform:translateY(-50%);z-index:2}.dollg #slotsL{left:0}.dollg #slotsR{right:0}
 .slots{display:flex;flex-direction:column;gap:10px;align-items:center}
 .slot{appearance:none;font:inherit;color:var(--ink);width:62px;padding:0;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
 .slot .sic{width:58px;height:58px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(255,226,190,.09),rgba(0,0,0,.35));border:1.5px solid rgba(255,207,106,.28);box-shadow:inset 0 2px 8px rgba(0,0,0,.5);font-size:22px;color:var(--dim)}
@@ -429,9 +434,18 @@ h2.ser{font-size:18px}
 .slot small{font-size:9.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .slot:active .sic{transform:scale(.94)}
 .stage{appearance:none;font:inherit;color:inherit;position:relative;border:0;padding:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:0}
-.doll #pv{width:min(100%,250px);height:auto;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 70%,rgba(255,207,106,.07),rgba(0,0,0,.35) 70%);border:0}
-.sttl{font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:13px;color:var(--acc);min-height:16px;margin-top:-4px}
-.sthint{font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);opacity:.7;margin-top:2px}
+.doll #pv{height:min(100%,48vh,420px);width:auto;max-width:100%;aspect-ratio:1;border-radius:0;background:none;border:0}
+.stage{justify-content:center;height:100%;width:100%}
+.statc{appearance:none;font:inherit;color:var(--ink);display:flex;align-items:center;gap:12px;flex:none;text-align:left;cursor:pointer;padding:8px 14px 8px 8px;border-radius:16px;border:1px solid rgba(122,200,255,.28);background:linear-gradient(90deg,rgba(122,200,255,.1),rgba(122,200,255,.02))}
+.statc canvas{width:52px;height:52px;flex:none}.statc span{flex:1;min-width:0}.statc b{display:block;font-family:Rye,Georgia,serif;font-weight:400;font-size:17px;letter-spacing:.04em}.statc small{display:block;font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statc .chev{font-style:normal;font-size:22px;color:var(--dim)}.statc:active{transform:scale(.98)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.rtile{appearance:none;font:inherit;color:var(--ink);position:relative;cursor:pointer;padding:8px 6px 9px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.03);display:flex;flex-direction:column;align-items:center;gap:3px}
+.rtile img{width:100%;max-width:84px;aspect-ratio:1;image-rendering:pixelated;border-radius:10px;background:#0c0909}
+.rtile b{font-size:12.5px;line-height:1.15;text-align:center}.rtile small{font-size:10.5px;color:var(--dim);display:flex;align-items:center;gap:3px}.rtile small .coin{width:10px;height:10px}
+.rtile.sel{border-color:var(--acc);background:rgba(255,207,106,.08)}.rtile.look:not(.sel){border-color:rgba(255,154,138,.6)}
+.rtile.locked img{filter:grayscale(1) brightness(.45)}
+.rtag{position:absolute;top:5px;right:5px;font-style:normal;font-size:8.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;background:var(--acc);color:#2a1a08;padding:2px 5px;border-radius:5px}
 .dbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
 .dbig{appearance:none;font:inherit;color:var(--ink);cursor:pointer;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,207,106,.25);background:linear-gradient(180deg,rgba(255,207,106,.09),rgba(255,207,106,.02))}
 .dbig b{display:block;font-family:Rye,Georgia,serif;font-weight:400;font-size:17px;letter-spacing:.04em}.dbig small{display:block;font-size:11.5px;color:var(--dim);margin-top:3px}
@@ -448,10 +462,13 @@ h2.ser{font-size:18px}
 .sheet .list{flex:1}
 .shn{font-family:system-ui,sans-serif;font-size:12px;color:var(--dim);letter-spacing:0;margin-left:4px}
 .rbtn{appearance:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;width:100%;position:relative}
-.rbtn img{image-rendering:pixelated}.rbtn .rpet{width:24px!important;height:24px!important;margin-left:-14px;align-self:flex-end}
-.rbtn>div{flex:1;min-width:0}.rchg{flex:none;font-size:12px;font-weight:900;color:var(--acc);white-space:nowrap}
-@media (max-width:380px){.rnm .stg{font-size:15.5px}.rnm .stgsub{font-size:9.5px;letter-spacing:.08em}}
-@media (max-height:700px){.doll #pv{width:min(100%,170px)}.slot .sic{width:50px;height:50px}.slots{gap:6px}.dollg{grid-template-columns:54px 1fr 54px}.slot{width:54px}}
+.rbtn{gap:12px;padding:10px 12px}
+.rpic{position:relative;flex:none;width:48px;height:48px}.rpic img{width:48px!important;height:48px!important;border-radius:10px;background:#0c0909;image-rendering:pixelated}.rpic .rpet{position:absolute;right:-12px;bottom:-4px;width:26px!important;height:26px!important;background:none!important}
+.rtx{flex:1;min-width:0;padding-left:6px}.rtx b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtx small{display:block;font-size:12px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rchg{flex:none;font-size:12.5px;font-weight:900;color:var(--acc);padding:7px 12px;border-radius:99px;border:1px solid rgba(255,207,106,.35);background:rgba(255,207,106,.08)}
+#maps .phead h2{white-space:nowrap;font-size:clamp(15px,4.6vw,20px)}
+#maps .row .btn{flex:1}
+@media (max-height:700px){.dollg{min-height:200px}.statc canvas{width:40px;height:40px}.statc{padding:5px 12px 5px 6px}.doll .pwr .perk{display:none}.slot .sic{width:50px;height:50px}.slots{gap:6px}.slot{width:54px}}
 </style>
 </head>
 <body>
@@ -513,17 +530,18 @@ h2.ser{font-size:18px}
 </div></div>
 
 <div id="shop" class="scr dim"><div class="panel wide full doll">
-  <div class="phead"><div class="rsw"><button class="rarr" id="rPrev" aria-label="Previous rider">‹</button><div class="rnm"><div class="stg" id="stageName"></div><div class="stgsub" id="stageNext"></div></div><button class="rarr" id="rNext" aria-label="Next rider">›</button></div><span class="coinline pill"><span class="coin"></span><span id="sCoins">0</span></span></div>
+  <div class="dtop"><button class="xbtn" id="sBack" aria-label="Back">✕</button><button class="rost" id="rRoster"><span class="rfaces" id="rFaces"></span><span>Riders</span></button><span class="coinline pill"><span class="coin"></span><span id="sCoins">0</span></span></div>
+  <div class="rnm"><div class="stg" id="stageName"></div><div class="stgsub" id="stageNext"></div><button class="sttl" id="stTitle"></button></div>
   <div class="dollg">
     <div class="slots" id="slotsL"></div>
-    <button class="stage" id="stage" aria-label="Rider records"><canvas id="pv" width="300" height="300"></canvas><span class="sttl" id="stTitle"></span><span class="sthint">records ›</span></button>
+    <button class="stage" id="stage" aria-label="Rider stats"><canvas id="pv" width="300" height="300"></canvas></button>
     <div class="slots" id="slotsR"></div>
   </div>
   <div id="powCard"></div>
   <div id="unlockBox" class="unlock"></div>
+  <button class="statc" id="statC"><canvas id="miniR" width="120" height="120"></canvas><span><b>Stats</b><small id="statS"></small></span><i class="chev">›</i></button>
   <div class="dbtns" id="dBtns"></div>
   <div class="toast" id="sToast"></div>
-  <div class="row"><button class="btn" id="sBack">Back</button></div>
   <div class="sheet" id="sheet"><div class="shd"><i class="grab"></i><b id="shTitle"></b><button class="shx" id="shClose" aria-label="Close">✕</button></div><div id="shopList" class="list scroll"></div></div>
 </div></div>
 
@@ -782,7 +800,7 @@ function stageOf(tr){let s=0;for(let i=0;i<STAGES.length;i++)if(tr>=STAGES[i].ne
 const cv=$('c'),ctx=cv.getContext('2d');
 let BASEZOOM=1,CCMAX=26,W=1,H=1,DPR=1,ZOOM=1,VW=1,VH=1,BS=1,SAFE_T=0;
 const DC=new Map(),CC=new Map();
-function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';BASEZOOM=clamp(Math.min(W,H)/470,.7,1.8);ZOOM=BASEZOOM;VW=W/ZOOM;VH=H/ZOOM;const nb=clamp(Math.round(BASEZOOM*DPR*4)/4,1,1.5);if(nb!==BS){BS=nb;CC.clear()}SAFE_T=$('safe').getBoundingClientRect().height||0;const p=$('pv');p.width=p.height=Math.round(150*DPR)}
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';BASEZOOM=clamp(Math.min(W,H)/470,.7,1.8);ZOOM=BASEZOOM;VW=W/ZOOM;VH=H/ZOOM;const nb=clamp(Math.round(BASEZOOM*DPR*4)/4,1,1.5);if(nb!==BS){BS=nb;CC.clear()}SAFE_T=$('safe').getBoundingClientRect().height||0;const p=$('pv');p.width=p.height=Math.round(230*DPR)}
 addEventListener('resize',resize);
 
 // ================= asset generation
@@ -2525,8 +2543,16 @@ const maxX=W/2-52;let x=bx,y=top+17;for(const w of P.weapons){if(x+25>maxX){x=bx
  drawHuntHUD(c);
  if(joy.on){c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=2;c.beginPath();c.arc(joy.sx,joy.sy,50,0,TAU);c.stroke();let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const d=Math.hypot(dx,dy);if(d>50){dx*=50/d;dy*=50/d}c.fillStyle='rgba(255,255,255,.3)';c.beginPath();c.arc(joy.sx+dx,joy.sy+dy,20,0,TAU);c.fill()}}
 function fitCreature(g,T,size,mv,noShadow){const k=size/140;g.setTransform(k,0,0,k,0,0);const s=creatureSize(T),left=s*1.15,right=s*(1.45+.07*Math.min(T.horns,6)),height=s*(3.55+(T.stage>=5?.55:0)+(T.halo?.45:0)+.05*T.stage),sc=Math.min(118/(left+right),112/height);g.translate(11+left*sc+(118-(left+right)*sc)/2,128);if(!noShadow)g.drawImage(SHADOW,-s*1.1*sc,-s*.3*sc,s*2.2*sc,s*.6*sc);g.scale(sc,sc);drawCreature(g,T,TT,mv,1)}
-function drawPreview(){const c=$('pv'),g=c.getContext('2d'),w=c.width,id=LOOK,C=CHARS[id];g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);const gr=g.createRadialGradient(w/2,w*.45,w*.05,w/2,w*.5,w*.62);gr.addColorStop(0,rgba(C.col,.38));gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,w);
- const S0=heroSet(id),mv=(TT%6)>3,fr=mv?S0.walk[Math.floor(TT*9)%4]:S0.idle[Math.floor(TT*1.6)%2],k=Math.floor(w*.78/fr.height);g.imageSmoothingEnabled=false;g.drawImage(SHADOW,w/2-k*10,w*.92-k*3,k*20,k*6);g.drawImage(fr,Math.round(w/2-14*k),Math.round(w*.92-fr.height*k+2*k),fr.width*k,fr.height*k);{const pc=lookOf(id).comp;if(pc&&PETS[pc]){const pi=petArt(pc),pk=Math.max(1,Math.round(k*.95)),fy=PETS[pc].fly?-k*12+Math.sin(TT*3)*k:0;g.drawImage(pi,Math.round(w*.86-pi.width*pk*.5),Math.round(w*.93-pi.height*pk+fy),pi.width*pk,pi.height*pk)}}}
+function drawPreview(){const c=$('pv'),g=c.getContext('2d'),w=c.width,h=c.height,id=LOOK,C=CHARS[id];g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+ const pc=lookOf(id).comp,hasPet=SV.chars[id].own&&pc&&PETS[pc],hx=hasPet?w*.44:w*.5,fy0=h*.9;
+ const S0=heroSet(id),mv=(TT%6)>3,fr=mv?S0.walk[Math.floor(TT*9)%4]:S0.idle[Math.floor(TT*1.6)%2],k=Math.max(1,Math.min(Math.floor(h*.74/fr.height),Math.floor(w*.4/fr.width)));
+ const pi=hasPet?petArt(pc):null,pk=hasPet?Math.max(1,Math.min(Math.round(k*.9),Math.floor(w*.2/pi.width))):0,px=w*.7,fl=hasPet&&PETS[pc].fly,fy=fl?-h*.14+Math.sin(TT*3)*k:0,pcy=hasPet?fy0-pi.height*pk*.45+fy:0;
+ // the light: drawn first, then feathered to nothing well inside the edges so it never shows a box
+ const glow=(x,y,r,c0,c1)=>{const q=g.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,c0);q.addColorStop(.55,c1);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,w,h)};
+ glow(hx,h*.6,w*.36,rgba(C.col,.4),rgba(C.col,.12));if(hasPet)glow(px,pcy,Math.max(pi.width,pi.height)*pk*.85,'rgba(255,236,200,.32)','rgba(255,207,106,.12)');
+ g.save();g.globalCompositeOperation='destination-in';g.translate(w/2,h*.56);const m=g.createRadialGradient(0,0,w*.2,0,0,w*.48);m.addColorStop(0,'#000');m.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=m;g.fillRect(-w,-h,2*w,2*h);g.restore();
+ g.imageSmoothingEnabled=false;g.drawImage(SHADOW,hx-k*10,fy0-k*3,k*20,k*6);g.drawImage(fr,Math.round(hx-14*k),Math.round(fy0-fr.height*k+2*k),fr.width*k,fr.height*k);
+ if(hasPet){g.globalAlpha=.55;g.drawImage(SHADOW,px-pi.width*pk*.45,fy0-k*2,pi.width*pk*.9,k*4);g.globalAlpha=1;g.drawImage(pi,Math.round(px-pi.width*pk/2),Math.round(fy0-pi.height*pk+fy),pi.width*pk,pi.height*pk)}}
 let EV=null;const EVOFF=mk(4,4);
 function startEvo(from,to){EV={t:0,from,to,s1:0,s2:0,flip:-1};mode='evo';$('evText').innerHTML=`What? <b>${STAGES[from.stage].name}</b> is evolving!`;$('evOk').style.visibility='hidden';show('evo');sfx('lvl')}
 function drawEvo(dt){EV.t+=dt;const c=$('evc'),w=c.width,g=c.getContext('2d'),t=EV.t,k=w/140;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.setTransform(k,0,0,k,0,0);
@@ -2698,17 +2724,27 @@ function renderMaps(){const L=$('mapList');L.innerHTML='';$('mCoins').textConten
  const go=()=>{const el=L.children[SV.map];if(el)L.scrollLeft=el.offsetLeft+el.offsetWidth/2-L.clientWidth/2};go();requestAnimationFrame(go);setView(SV.map);renderRiders()}
 function setView(i){VIEWMAP=i;if(SV.maps[i]&&SV.map!==i){SV.map=i;save()}[...$('mapList').children].forEach((el,j)=>el.classList.toggle('cur',j===i));[...$('mapDots').children].forEach((el,j)=>el.classList.toggle('on',j===i));const b=$('mGo');b.disabled=!SV.maps[i];b.textContent=SV.maps[i]?'Begin':'Locked'}
 function renderRiders(){const C=CHARS[SV.char],pw=POWERS[C.power],lk=myLook(),el=$('chrInfo');
- el.innerHTML=`<img src="${heroPortrait(SV.char,112).url}" alt="" style="image-rendering:pixelated">${lk.comp&&PETS[lk.comp]?`<img class="rpet" src="${pixURL('p',lk.comp)}" alt="">`:''}<div><b>${C.name}</b> <small style="display:inline">· ${lk.title?'“'+lk.title+'”':C.title}</small><small><span class="pn">${pw.name}</span> · ${pw.short}</small></div><span class="rchg">Change ›</span>`;
+ el.innerHTML=`<span class="rpic"><img src="${heroPortrait(SV.char,112).url}" alt="">${lk.comp&&PETS[lk.comp]?`<img class="rpet" src="${pixURL('p',lk.comp)}" alt="">`:''}</span><span class="rtx"><b>${C.name}</b><small><span class="pn">${pw.name}</span> · ${lk.title||C.title}</small></span><span class="rchg">Change</span>`;
  el.onclick=()=>{SHOPBACK=1;openShop()}}
 function openShop(tab,look){if(mode!=='shop')trkShop(1);mode='shop';SHEET=tab?({wp:'arm',pu:'trn',lk:'comp',rm:'st'}[tab]||tab):null;LOOK=look||SV.char;TRm=traits();renderShop();show('shop')}
 let SHEET=null;
-const SHEETN={arm:'Armory',trn:'Training',rl:'Relics',comp:'Companion',grave:'Tombstone',blood:'Blood',title:'Title',st:'Records'};
-function riderStep(dir){const ks=Object.keys(CHARS);let i=ks.indexOf(LOOK);i=(i+dir+ks.length)%ks.length;const k=ks[i];if(SV.chars[k].own)selChar(k);LOOK=k;SHEET=null;sfx('pop');renderShop()}
+const SHEETN={arm:'Armory',trn:'Training',rl:'Relics',comp:'Companion',grave:'Tombstone',blood:'Blood',title:'Title',st:'Stats',riders:'Riders'};
+// the roster: every rider at once, owned first, so it still works with fifty of them
+function renderRoster(L){const ks=Object.keys(CHARS).sort((a,b)=>(SV.chars[b].own?1:0)-(SV.chars[a].own?1:0)),g=document.createElement('div');g.className='rgrid';
+ for(const k of ks){const C=CHARS[k],o=SV.chars[k],t=document.createElement('button');t.className='rtile'+(k===SV.char?' sel':'')+(k===LOOK?' look':'')+(o.own?'':' locked');
+  t.innerHTML=`<img src="${heroPortrait(k,112).url}" alt=""><b>${C.name}</b><small>${o.own?'Lv '+(1+charRanks(k))+' · '+C.title.replace('The ',''):`<span class="coin"></span>${C.cost}`}</small>${k===SV.char?'<i class="rtag">Riding</i>':''}`;
+  t.onclick=()=>{if(o.own)selChar(k);LOOK=k;SHEET=null;sfx('pop');renderShop()};g.appendChild(t)}
+ L.appendChild(g);const n=document.createElement('div');n.className='note';n.textContent='Tap a rider to ride as them. Locked riders can be looked over before you buy.';L.appendChild(n)}
+function miniRadar(cv0,id){const g=cv0.getContext('2d'),w=cv0.width,cx=w/2,cy=w/2,R0=w*.42,n=RAX.length,C=CHARS[id],cur=charStats(id),ang=i=>-Math.PI/2+i/n*TAU,val=ax=>.18+.82*clamp((ax[2](cur)-ax[3])/(ax[4]-ax[3]),0,1);
+ g.clearRect(0,0,w,w);for(const k of [1,.5]){g.beginPath();for(let i=0;i<n;i++){const x=cx+Math.cos(ang(i))*R0*k,y=cy+Math.sin(ang(i))*R0*k;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();g.strokeStyle='rgba(255,226,190,.22)';g.lineWidth=2;g.stroke()}
+ g.beginPath();for(let i=0;i<n;i++){const r=R0*val(RAX[i]),x=cx+Math.cos(ang(i))*r,y=cy+Math.sin(ang(i))*r;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();g.fillStyle=rgba(C.col,.4);g.fill();g.strokeStyle=C.col;g.lineWidth=4;g.stroke()}
 function slotHTML(k,lab,inner,empty){return`<button class="slot${empty?' empty':''}" data-k="${k}"><span class="sic">${inner}</span><small>${lab}</small></button>`}
 function renderShop(){const id=LOOK,C=CHARS[id],o=SV.chars[id],own=o.own,pw=POWERS[C.power],tr=charRanks(id),lk=lookOf(id);
  $('sCoins').textContent=SV.coins;$('stageName').textContent=C.name;$('stageNext').innerHTML=`${own?`<span class="lvtag">Lv ${1+tr}</span>`:'<span class="lvtag lvlock">Locked</span>'} ${C.title}`;
  $('powCard').innerHTML=`<div class="pwr"><img src="${icon('pw_'+C.power).url}" alt=""><div><b>${pw.name}</b><small><span class="cdtag">Every ${pw.cd}s</span> ${pw.short}</small><div class="perk">${C.perk}</div></div></div>`;
- $('stTitle').textContent=own&&lk.title?'“'+lk.title+'”':'';$('stTitle').onclick=ev=>{if(!own)return;ev.stopPropagation();SHEET='title';renderShop()};
+ $('stTitle').style.display=own?'':'none';$('stTitle').innerHTML=lk.title?'“'+lk.title+'”':'<span>+ title</span>';$('stTitle').onclick=()=>{SHEET='title';sfx('pop');renderShop()};
+ $('rFaces').innerHTML=Object.keys(CHARS).slice(0,3).map(k=>`<img src="${heroPortrait(k,96).url}" alt="">`).join('');
+ $('statC').style.display=own?'flex':'none';if(own){miniRadar($('miniR'),id);const T=o.st||{};$('statS').textContent=`${fmtN(o.runs||0)} runs · ${fmtN(o.kills||0)} kills · best ${o.best?fmtT(o.best):'—'}`}
  const UB=$('unlockBox');UB.style.display=own?'none':'flex';UB.innerHTML=own?'':`<button class="btn pri buy" ${SV.coins<C.cost?'disabled':''}>Unlock · <span class="coin"></span>${C.cost}</button><div class="note">Signature weapon: ${WEAP[C.sig].name}. Each rider levels up and dresses separately.</div>`;if(!own)UB.firstChild.onclick=()=>{if(buyChar(id)){toast(C.name+' joins the crew');renderShop()}};
  // the slots either side of the rider
  const eq=(o.eq||[]).filter(r=>(SV.relics||[]).includes(r)),rel=i=>{const r=RELICS[eq[i]];return r?slotHTML('rl','Relic',`<span class="relic" style="--c:${r.col}">${r.gl}</span>`):slotHTML('rl','Relic','+',1)};
@@ -2720,8 +2756,8 @@ function renderShop(){const id=LOOK,C=CHARS[id],o=SV.chars[id],own=o.own,pw=POWE
  $('dBtns').style.display=own?'grid':'none';$('dBtns').innerHTML=own?`<button class="dbig" data-k="arm"><b>Armory</b><small>${nW} gun${nW>1?'s':''} · mastery ${mx}</small></button><button class="dbig" data-k="trn"><b>Training</b><small>${pr} / ${pm} ranks</small></button>`:'';
  for(const b of $('dBtns').children)b.onclick=()=>{SHEET=b.dataset.k;sfx('pop');renderShop()};
  // the sheet
- const sh=$('sheet'),L=$('shopList'),keep=SHEET&&sh.dataset.k===SHEET?L.scrollTop:0;sh.classList.toggle('on',!!SHEET&&(own||SHEET==='st'));sh.dataset.k=SHEET||'';L.innerHTML='';
- if(!SHEET||(!own&&SHEET!=='st'))return;$('shTitle').textContent=SHEETN[SHEET]||'';
+ const sh=$('sheet'),L=$('shopList'),keep=SHEET&&sh.dataset.k===SHEET?L.scrollTop:0;sh.classList.toggle('on',!!SHEET&&(own||SHEET==='st'||SHEET==='riders'));sh.dataset.k=SHEET||'';L.innerHTML='';
+ if(!SHEET||(!own&&SHEET!=='st'&&SHEET!=='riders'))return;$('shTitle').textContent=SHEETN[SHEET]||'';
  const note=t=>{const n=document.createElement('div');n.className='note';n.textContent=t;L.appendChild(n)};
  if(SHEET==='trn'){for(const p of PUS){const rk=rank(p.id),mx=rk>=p.max,c=puCost(p),d=document.createElement('div');d.className='item';
    d.innerHTML=`<img src="${icon(p.id).url}" alt=""><div class="meta"><b>${p.name}</b><small>${p.desc}</small><div class="pips">${Array.from({length:p.max},(_,i)=>`<i class="${i<rk?'on':''}"></i>`).join('')}</div></div><button class="btn sm buy" ${mx||SV.coins<c?'disabled':''}>${mx?'Max':`<span class="coin"></span>${c}`}</button>`;
@@ -2735,6 +2771,7 @@ function renderShop(){const id=LOOK,C=CHARS[id],o=SV.chars[id],own=o.own,pw=POWE
    d.querySelector('.buy').onclick=()=>{if(own){o.start=wid;save();toast(d0.name+' is now the starting weapon');renderShop();return}if(SV.coins<c)return;SV.coins-=c;o.wpn.push(wid);save();sfx('buy');toast(d0.name+' added to '+C.name+'’s arsenal');renderShop()};L.appendChild(d)}
   note(`Unlocked weapons show up in ${C.name}’s level-ups. Mastery works for every character: +8% damage per tier, and tier 5 adds a signature perk.`)}
  else if(SHEET==='rl')renderRelics(L,id);
+ else if(SHEET==='riders')renderRoster(L);
  else if(SHEET==='st'){renderStats(L,id);note(`Lifetime: ${SV.runs} runs · ${SV.kills} kills · ${C.name}: ${o.runs} runs, ${o.kills} kills`);renderSaveBox(L)}
  else renderLook(L,id,SHEET);
  L.scrollTop=keep}
@@ -3562,8 +3599,8 @@ document.addEventListener('pointerdown',unlockAudio);
 $('bPlay').onclick=openMaps;$('tWanted').onclick=()=>openBounty('today');$('bBack').onclick=toTitle;$('wlOk').onclick=toTitle;for(const b of $('bTabs').children)b.onclick=()=>{BTAB=b.dataset.t;renderBounty();$('bList').scrollTop=0};$('tCrew').onclick=()=>openShop();
 $('mBack').onclick=toTitle;$('mGo').onclick=()=>{if(SV.maps[VIEWMAP]){SV.map=VIEWMAP;save();startRun()}};
 let SHOPBACK=0;$('sBack').onclick=()=>{if(SHEET){SHEET=null;renderShop();return}trkShop(0);if(SHOPBACK){SHOPBACK=0;openMaps()}else toTitle()};
-$('shClose').onclick=()=>{SHEET=null;renderShop()};$('rPrev').onclick=()=>riderStep(-1);$('rNext').onclick=()=>riderStep(1);
-{const st=$('stage');let sx=null,sw=0;st.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sw=0},{passive:true});st.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>45){sw=1;riderStep(dx<0?1:-1)}});st.onclick=()=>{if(sw){sw=0;return}SHEET='st';sfx('pop');renderShop()}}
+$('shClose').onclick=()=>{SHEET=null;renderShop()};$('rRoster').onclick=()=>{SHEET='riders';sfx('pop');renderShop()};
+$('stage').onclick=$('statC').onclick=()=>{if(!SV.chars[LOOK].own)return;SHEET='st';sfx('pop');renderShop()};
 $('lReroll').onclick=()=>{if(P.rerolls>0){P.rerolls--;if(P.rt){P.rt.rrLv++;P.rt.rrTot=(P.rt.rrTot||0)+1}openLevelUp()}};$('lSkip').onclick=()=>{if(mode!=='lvl')return;P.pending--;afterModal()};
 $('chOk').onclick=()=>{if(mode==='chest')afterModal()};
 $('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();kinoInteract()});$('powBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();usePower()});$('pRes').onclick=togglePause;

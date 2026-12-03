@@ -208,6 +208,7 @@ function sendLoad() {
     rerolls: 2 * rank('reroll') + (hasRel('die') ? 2 : 0),
     revives: rank('revival') + (hasRel('phoenix') ? 1 : 0),
     head: hasRel('headstart') ? 1 : 0,
+    look: typeof myLook === 'function' ? myLook() : null,
   });
 }
 
@@ -543,6 +544,7 @@ function hostStart() {
       pid: p.pid, name: p.name, char: ld.char || p.char || 'gunslinger', power: ld.power || 'fan',
       baseS: ld.baseS || null, wpn: ld.wpn || null, start: ld.start || null, mast: ld.mast || {},
       fang: ld.fang || 0, rerolls: ld.rerolls || 0, revives: ld.revives || 0, head: ld.head || 0,
+      look: ld.look || (p.pid === NET.pid && typeof myLook === 'function' ? myLook() : null),
     };
   });
   NET.roster = roster;
@@ -610,6 +612,7 @@ function addMate(r) {
     power: r.power || 'fan', baseS: r.baseS || null, mast: r.mast || {},
     fang: r.fang, rerolls: r.rerolls, revives: r.revives,
   });
+  pl.look = r.look && typeof r.look === 'object' ? r.look : {};
   if (!pl.baseS) pl.baseS = Object.assign({}, G.me.baseS || baseStats());
   pl.S = statsOf(pl);
   pl.hp = pl.S.maxHp;
@@ -649,7 +652,7 @@ function hostLateJoin(m) {
   } else if (!pl) {
     const r0 = { pid: pid, name: m.name, char: m.char };
     const ld = NET.loads[pid];
-    const r = ld ? Object.assign(r0, { char: ld.char, power: ld.power, baseS: ld.baseS, wpn: ld.wpn, start: ld.start, mast: ld.mast, fang: ld.fang, rerolls: ld.rerolls, revives: ld.revives }) : r0;
+    const r = ld ? Object.assign(r0, { char: ld.char, power: ld.power, baseS: ld.baseS, wpn: ld.wpn, start: ld.start, mast: ld.mast, fang: ld.fang, rerolls: ld.rerolls, revives: ld.revives, look: ld.look }) : r0;
     pl = addMate(r);
     pl.x = G.me.x + rr(-26, 26); pl.y = G.me.y + rr(-26, 26);
     pl.ifr = Math.max(pl.ifr || 0, 2);
@@ -657,7 +660,7 @@ function hostLateJoin(m) {
   } else return;                           // that is us; nothing to do
   const roster = G.players.map(q => ({
     pid: q.pid, name: q.name, char: q.char, power: q.power, baseS: q.baseS,
-    mast: q.mast, fang: q.fang,
+    mast: q.mast, fang: q.fang, look: q.look,
   }));
   NET.roster = roster;
   ev('all', { k: 'roster', players: roster });
@@ -766,8 +769,27 @@ MP.hook.down = function (pl) {
 MP.hook.endRun = function (quit) {
   if (!MP.on || MP.ending) return;
   MP.ending = 1;
-  if (MP.host) { ev('all', { k: 'over', quit: !!quit }); send({ t: 'endrun' }); }
+  if (MP.host) { ev('all', { k: 'over', quit: !!quit, riders: riderTally() }); send({ t: 'endrun' }); }
 };
+
+// What each guest did this run, as the host saw it: their stats and their
+// bounty tracker, minus the parts only the guest's own device can know.
+function riderTally() {
+  const o = {};
+  for (const pl of G.players) {
+    if (pl === G.me) continue;
+    const rt = {};
+    if (pl.rt) for (const k in pl.rt) if (RT_LOCAL.indexOf(k) < 0) rt[k] = pl.rt[k];
+    o[pl.pid] = { st: pl.st || {}, rt: rt };
+  }
+  return o;
+}
+function takeTally(t) {
+  const pl = G && G.me;
+  if (!pl || !t) return;
+  if (t.st) { pl.st = pl.st || {}; for (const k in t.st) if (typeof t.st[k] === 'number') pl.st[k] = Math.max(pl.st[k] || 0, t.st[k]); }
+  if (t.rt && pl.rt) for (const k in t.rt) if (RT_LOCAL.indexOf(k) < 0) pl.rt[k] = t.rt[k];
+}
 
 MP.hook.wipe = function () {};
 
@@ -822,6 +844,7 @@ function guestChest(d) {
 function guestOver(d) {
   if (!G || MP.ending) return;
   MP.ending = 1;
+  try { takeTally(d.riders && d.riders[MP.pid]); } catch (e) { log('tally', e); }
   endRun(!!d.quit);
 }
 
@@ -1211,6 +1234,7 @@ MP.hook.gTick = function (dt) {
   use(pl);
   updPlayer(dt);
   updPower(dt);
+  if (pl.rt) trkTick(pl, dt);
   inT -= dt;
   if (inT <= 0) {
     inT = TICK_IN;

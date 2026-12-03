@@ -409,6 +409,49 @@ h2.ser{font-size:18px}
 #over.grave{justify-content:flex-end;background:rgba(3,5,6,.25);backdrop-filter:none;-webkit-backdrop-filter:none}
 #over.grave.on .panel{animation:panUp .5s cubic-bezier(.2,.9,.25,1) both}
 @keyframes panUp{from{transform:translateY(55%);opacity:0}to{transform:none;opacity:1}}
+
+/* ===== Loadout: the paper doll */
+.panel.full.doll{height:auto;max-height:100%}
+#shop{justify-content:center}
+.doll .phead{align-items:center}
+.rsw{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.rarr{appearance:none;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:900 22px/1 Georgia,serif;cursor:pointer;padding:0 0 3px}
+.rarr:active{transform:scale(.92)}
+.rnm{min-width:0;text-align:center;flex:1}.rnm .stg{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnm .stgsub{margin-top:3px}
+.dollg{display:grid;grid-template-columns:62px 1fr 62px;gap:10px;align-items:center;flex:none}
+.slots{display:flex;flex-direction:column;gap:10px;align-items:center}
+.slot{appearance:none;font:inherit;color:var(--ink);width:62px;padding:0;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.slot .sic{width:58px;height:58px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(255,226,190,.09),rgba(0,0,0,.35));border:1.5px solid rgba(255,207,106,.28);box-shadow:inset 0 2px 8px rgba(0,0,0,.5);font-size:22px;color:var(--dim)}
+.slot.empty .sic{border-style:dashed;border-color:rgba(255,226,190,.18)}
+.slot .sic img{width:38px;height:38px;object-fit:contain}.slot .sic img.px{image-rendering:pixelated;width:44px;height:44px}
+.slot .sic .relic{width:44px;height:44px;font-size:22px;border-radius:10px}
+.slot .sic .swatch{width:30px;height:30px;margin:0}
+.slot small{font-size:9.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.slot:active .sic{transform:scale(.94)}
+.stage{appearance:none;font:inherit;color:inherit;position:relative;border:0;padding:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:0}
+.doll #pv{width:min(100%,250px);height:auto;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 70%,rgba(255,207,106,.07),rgba(0,0,0,.35) 70%);border:0}
+.sttl{font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:13px;color:var(--acc);min-height:16px;margin-top:-4px}
+.sthint{font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);opacity:.7;margin-top:2px}
+.dbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.dbig{appearance:none;font:inherit;color:var(--ink);cursor:pointer;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,207,106,.25);background:linear-gradient(180deg,rgba(255,207,106,.09),rgba(255,207,106,.02))}
+.dbig b{display:block;font-family:Rye,Georgia,serif;font-weight:400;font-size:17px;letter-spacing:.04em}.dbig small{display:block;font-size:11.5px;color:var(--dim);margin-top:3px}
+.dbig:active{transform:scale(.97)}
+.doll .unlock{flex-direction:column;align-items:center;gap:8px}
+.doll .toast{position:absolute;left:0;right:0;top:64px;z-index:6;pointer-events:none;text-shadow:0 2px 8px #000;min-height:0}
+.sheet{position:fixed;left:50%;bottom:0;width:100%;max-width:560px;margin-left:-280px;height:min(74vh,720px);z-index:5;display:flex;flex-direction:column;gap:8px;padding:10px 14px 14px;border-radius:22px 22px 0 0;background:linear-gradient(180deg,rgba(34,25,22,.99),rgba(16,11,10,.995));border-top:1px solid rgba(255,207,106,.25);box-shadow:0 -18px 40px rgba(0,0,0,.6);transform:translateY(104%);transition:transform .32s cubic-bezier(.2,.9,.25,1);visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+@media (max-width:560px){.sheet{left:0;margin-left:0}}
+.shd{display:flex;align-items:center;justify-content:space-between;position:relative;padding-top:8px}
+.shd .grab{position:absolute;left:50%;top:0;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgba(255,226,190,.2)}
+.shd b{font-family:Rye,Georgia,serif;font-weight:400;font-size:19px;letter-spacing:.04em}
+.shx{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:14px;cursor:pointer}
+.sheet .list{flex:1}
+.shn{font-family:system-ui,sans-serif;font-size:12px;color:var(--dim);letter-spacing:0;margin-left:4px}
+.rbtn{appearance:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;width:100%;position:relative}
+.rbtn img{image-rendering:pixelated}.rbtn .rpet{width:24px!important;height:24px!important;margin-left:-14px;align-self:flex-end}
+.rbtn>div{flex:1;min-width:0}.rchg{flex:none;font-size:12px;font-weight:900;color:var(--acc);white-space:nowrap}
+@media (max-width:380px){.rnm .stg{font-size:15.5px}.rnm .stgsub{font-size:9.5px;letter-spacing:.08em}}
+@media (max-height:700px){.doll #pv{width:min(100%,170px)}.slot .sic{width:50px;height:50px}.slots{gap:6px}.dollg{grid-template-columns:54px 1fr 54px}.slot{width:54px}}
 </style>
 </head>
 <body>
@@ -440,9 +483,7 @@ h2.ser{font-size:18px}
   <div class="phead"><h2 class="ser">Choose your ground</h2><span class="coinline pill"><span class="coin"></span><span id="mCoins">0</span></span></div>
   <div id="mapList" class="carousel"></div>
   <div id="mapDots" class="dots"></div>
-  <h3>Rider</h3>
-  <div id="chrList" class="riders"></div>
-  <div id="chrInfo" class="rinfo"></div>
+  <button id="chrInfo" class="rinfo rbtn"></button>
   <div class="row"><button class="btn" id="mBack">Back</button><button class="btn pri" id="mGo">Begin</button></div>
 </div></div>
 
@@ -471,21 +512,19 @@ h2.ser{font-size:18px}
   <div class="row" id="coopBtns"></div>
 </div></div>
 
-<div id="shop" class="scr dim"><div class="panel wide full">
-  <div class="phead"><div class="cstrip" id="charStrip"></div><span class="coinline pill"><span class="coin"></span><span id="sCoins">0</span></span></div>
-  <div class="shophead">
-    <canvas id="pv" width="300" height="300"></canvas>
-    <div class="shi">
-      <div class="stg" id="stageName"></div>
-      <div class="stgsub" id="stageNext"></div>
-      <div id="powCard"></div>
-    </div>
+<div id="shop" class="scr dim"><div class="panel wide full doll">
+  <div class="phead"><div class="rsw"><button class="rarr" id="rPrev" aria-label="Previous rider">‹</button><div class="rnm"><div class="stg" id="stageName"></div><div class="stgsub" id="stageNext"></div></div><button class="rarr" id="rNext" aria-label="Next rider">›</button></div><span class="coinline pill"><span class="coin"></span><span id="sCoins">0</span></span></div>
+  <div class="dollg">
+    <div class="slots" id="slotsL"></div>
+    <button class="stage" id="stage" aria-label="Rider records"><canvas id="pv" width="300" height="300"></canvas><span class="sttl" id="stTitle"></span><span class="sthint">records ›</span></button>
+    <div class="slots" id="slotsR"></div>
   </div>
+  <div id="powCard"></div>
   <div id="unlockBox" class="unlock"></div>
+  <div class="dbtns" id="dBtns"></div>
   <div class="toast" id="sToast"></div>
-  <div class="tabs" id="tabs"><button data-t="wp" class="on">Weapons</button><button data-t="pu">Upgrades</button><button data-t="rl">Relics</button><button data-t="st">Stats</button><button data-t="lk">Look</button><button data-t="rm">Realms</button></div>
-  <div id="shopList" class="list scroll"></div>
   <div class="row"><button class="btn" id="sBack">Back</button></div>
+  <div class="sheet" id="sheet"><div class="shd"><i class="grab"></i><b id="shTitle"></b><button class="shx" id="shClose" aria-label="Close">✕</button></div><div id="shopList" class="list scroll"></div></div>
 </div></div>
 
 <div id="lvl" class="scr dim"><div class="panel">
@@ -721,7 +760,7 @@ function renderSaveBox(L){const d=document.createElement('div');d.className='sav
  L.appendChild(d);cloudUI();const tx=d.querySelector('#svTxt'),msg=d.querySelector('#svMsg'),go=d.querySelector('#svGo');
  d.querySelector('#svCopy').onclick=async()=>{tx.style.display='block';go.style.display='none';tx.value=saveCode();tx.select();let ok=false;try{await navigator.clipboard.writeText(tx.value);ok=true}catch(e){}msg.textContent=ok?'Copied. Keep it somewhere safe.':'Select the code above and copy it.'};
  d.querySelector('#svPaste').onclick=()=>{tx.style.display='block';tx.value='';tx.focus();go.style.display='flex';msg.textContent='This replaces all progress on this device.'};
- d.querySelector('#svApply').onclick=()=>{const o=readCode(tx.value);if(!o){msg.textContent='That code isn’t valid.';return}applySave(o);save();SHOPTAB='rm';renderShop();toast('Progress restored')}}
+ d.querySelector('#svApply').onclick=()=>{const o=readCode(tx.value);if(!o){msg.textContent='That code isn’t valid.';return}applySave(o);save();SHEET='st';renderShop();toast('Progress restored')}}
 function bntNorm(){if(!SV.ach||typeof SV.ach!=='object')SV.ach={};if(!SV.achD)SV.achD={};const L0=lifeDef();SV.life=Object.assign(L0,SV.life||{});for(const k in L0)if(typeof L0[k]==='object'&&!SV.life[k])SV.life[k]=L0[k];if(!SV.cos)SV.cos={};SV.cos.own=Object.assign({comp:[],grave:[],blood:[],title:[]},SV.cos.own||{});if(!SV.cos.own.grave.includes('cross'))SV.cos.own.grave.unshift('cross');if(!SV.cos.own.blood.includes('map'))SV.cos.own.blood.unshift('map');if(!SV.streak)SV.streak={n:0,best:0,last:''};if(SV.loanFrom&&!(G&&G.hunt))loanBack()}
 function save(){const b=svBody();if(b!==SAVEB){SAVEB=b;SV.t=Date.now()}try{localStorage.setItem(SKEY,JSON.stringify(SV))}catch(e){}cloudQueue();}
 const BASEW=['bolt','lash','ring','orbit'];
@@ -2487,7 +2526,7 @@ const maxX=W/2-52;let x=bx,y=top+17;for(const w of P.weapons){if(x+25>maxX){x=bx
  if(joy.on){c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=2;c.beginPath();c.arc(joy.sx,joy.sy,50,0,TAU);c.stroke();let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const d=Math.hypot(dx,dy);if(d>50){dx*=50/d;dy*=50/d}c.fillStyle='rgba(255,255,255,.3)';c.beginPath();c.arc(joy.sx+dx,joy.sy+dy,20,0,TAU);c.fill()}}
 function fitCreature(g,T,size,mv,noShadow){const k=size/140;g.setTransform(k,0,0,k,0,0);const s=creatureSize(T),left=s*1.15,right=s*(1.45+.07*Math.min(T.horns,6)),height=s*(3.55+(T.stage>=5?.55:0)+(T.halo?.45:0)+.05*T.stage),sc=Math.min(118/(left+right),112/height);g.translate(11+left*sc+(118-(left+right)*sc)/2,128);if(!noShadow)g.drawImage(SHADOW,-s*1.1*sc,-s*.3*sc,s*2.2*sc,s*.6*sc);g.scale(sc,sc);drawCreature(g,T,TT,mv,1)}
 function drawPreview(){const c=$('pv'),g=c.getContext('2d'),w=c.width,id=LOOK,C=CHARS[id];g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);const gr=g.createRadialGradient(w/2,w*.45,w*.05,w/2,w*.5,w*.62);gr.addColorStop(0,rgba(C.col,.38));gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,w);
- const S0=heroSet(id),mv=(TT%6)>3,fr=mv?S0.walk[Math.floor(TT*9)%4]:S0.idle[Math.floor(TT*1.6)%2],k=Math.floor(w*.78/fr.height);g.imageSmoothingEnabled=false;g.drawImage(SHADOW,w/2-k*10,w*.92-k*3,k*20,k*6);g.drawImage(fr,Math.round(w/2-14*k),Math.round(w*.92-fr.height*k+2*k),fr.width*k,fr.height*k);{const pc=lookOf(id).comp;if(pc&&PETS[pc]){const pi=petArt(pc),pk=Math.max(1,Math.floor(k*.75)),fy=PETS[pc].fly?-k*10+Math.sin(TT*3)*k:0;g.drawImage(pi,Math.round(w*.97-pi.width*pk),Math.round(w*.95-pi.height*pk+fy),pi.width*pk,pi.height*pk)}}}
+ const S0=heroSet(id),mv=(TT%6)>3,fr=mv?S0.walk[Math.floor(TT*9)%4]:S0.idle[Math.floor(TT*1.6)%2],k=Math.floor(w*.78/fr.height);g.imageSmoothingEnabled=false;g.drawImage(SHADOW,w/2-k*10,w*.92-k*3,k*20,k*6);g.drawImage(fr,Math.round(w/2-14*k),Math.round(w*.92-fr.height*k+2*k),fr.width*k,fr.height*k);{const pc=lookOf(id).comp;if(pc&&PETS[pc]){const pi=petArt(pc),pk=Math.max(1,Math.round(k*.95)),fy=PETS[pc].fly?-k*12+Math.sin(TT*3)*k:0;g.drawImage(pi,Math.round(w*.86-pi.width*pk*.5),Math.round(w*.93-pi.height*pk+fy),pi.width*pk,pi.height*pk)}}}
 let EV=null;const EVOFF=mk(4,4);
 function startEvo(from,to){EV={t:0,from,to,s1:0,s2:0,flip:-1};mode='evo';$('evText').innerHTML=`What? <b>${STAGES[from.stage].name}</b> is evolving!`;$('evOk').style.visibility='hidden';show('evo');sfx('lvl')}
 function drawEvo(dt){EV.t+=dt;const c=$('evc'),w=c.width,g=c.getContext('2d'),t=EV.t,k=w/140;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.setTransform(k,0,0,k,0,0);
@@ -2658,36 +2697,47 @@ function renderMaps(){const L=$('mapList');L.innerHTML='';$('mCoins').textConten
  L.onscroll=()=>{clearTimeout(L._t);L._t=setTimeout(()=>{const c=L.scrollLeft+L.clientWidth/2;let bi=0,bd=1e9;[...L.children].forEach((el,i)=>{const dd=Math.abs(el.offsetLeft+el.offsetWidth/2-c);if(dd<bd){bd=dd;bi=i}});setView(bi)},90)};
  const go=()=>{const el=L.children[SV.map];if(el)L.scrollLeft=el.offsetLeft+el.offsetWidth/2-L.clientWidth/2};go();requestAnimationFrame(go);setView(SV.map);renderRiders()}
 function setView(i){VIEWMAP=i;if(SV.maps[i]&&SV.map!==i){SV.map=i;save()}[...$('mapList').children].forEach((el,j)=>el.classList.toggle('cur',j===i));[...$('mapDots').children].forEach((el,j)=>el.classList.toggle('on',j===i));const b=$('mGo');b.disabled=!SV.maps[i];b.textContent=SV.maps[i]?'Begin':'Locked'}
-function renderRiders(){const CL=$('chrList');CL.innerHTML='';for(const id in CHARS){const C=CHARS[id],o=SV.chars[id],d=document.createElement('button');d.className='rd'+(SV.char===id?' sel':'')+(o.own?'':' locked');d.innerHTML=`<img src="${heroPortrait(id,112).url}" alt="${C.name}">${o.own?'':`<span class="lk">🔒 <span class="coin"></span>${C.cost}</span>`}`;
-  d.onclick=()=>{if(!o.own){SHOPBACK=1;openShop(null,id);return}selChar(id);renderRiders()};CL.appendChild(d)}
- const C=CHARS[SV.char],pw=POWERS[C.power];$('chrInfo').innerHTML=`<img src="${icon('pw_'+C.power).url}" alt=""><div><b>${C.name}</b> <small style="display:inline">· ${C.title}</small><small><span class="pn">${pw.name}</span> · ${pw.short}</small></div>`}
-function openShop(tab,look){if(mode!=='shop')trkShop(1);mode='shop';if(tab)SHOPTAB=tab;LOOK=look||SV.char;TRm=traits();renderShop();show('shop')}
-function renderShop(){const id=LOOK,C=CHARS[id],o=SV.chars[id],own=o.own,pw=POWERS[C.power],tr=charRanks(id);
+function renderRiders(){const C=CHARS[SV.char],pw=POWERS[C.power],lk=myLook(),el=$('chrInfo');
+ el.innerHTML=`<img src="${heroPortrait(SV.char,112).url}" alt="" style="image-rendering:pixelated">${lk.comp&&PETS[lk.comp]?`<img class="rpet" src="${pixURL('p',lk.comp)}" alt="">`:''}<div><b>${C.name}</b> <small style="display:inline">· ${lk.title?'“'+lk.title+'”':C.title}</small><small><span class="pn">${pw.name}</span> · ${pw.short}</small></div><span class="rchg">Change ›</span>`;
+ el.onclick=()=>{SHOPBACK=1;openShop()}}
+function openShop(tab,look){if(mode!=='shop')trkShop(1);mode='shop';SHEET=tab?({wp:'arm',pu:'trn',lk:'comp',rm:'st'}[tab]||tab):null;LOOK=look||SV.char;TRm=traits();renderShop();show('shop')}
+let SHEET=null;
+const SHEETN={arm:'Armory',trn:'Training',rl:'Relics',comp:'Companion',grave:'Tombstone',blood:'Blood',title:'Title',st:'Records'};
+function riderStep(dir){const ks=Object.keys(CHARS);let i=ks.indexOf(LOOK);i=(i+dir+ks.length)%ks.length;const k=ks[i];if(SV.chars[k].own)selChar(k);LOOK=k;SHEET=null;sfx('pop');renderShop()}
+function slotHTML(k,lab,inner,empty){return`<button class="slot${empty?' empty':''}" data-k="${k}"><span class="sic">${inner}</span><small>${lab}</small></button>`}
+function renderShop(){const id=LOOK,C=CHARS[id],o=SV.chars[id],own=o.own,pw=POWERS[C.power],tr=charRanks(id),lk=lookOf(id);
  $('sCoins').textContent=SV.coins;$('stageName').textContent=C.name;$('stageNext').innerHTML=`${own?`<span class="lvtag">Lv ${1+tr}</span>`:'<span class="lvtag lvlock">Locked</span>'} ${C.title}`;
  $('powCard').innerHTML=`<div class="pwr"><img src="${icon('pw_'+C.power).url}" alt=""><div><b>${pw.name}</b><small><span class="cdtag">Every ${pw.cd}s</span> ${pw.short}</small><div class="perk">${C.perk}</div></div></div>`;
- const CS=$('charStrip');CS.innerHTML='';for(const k in CHARS){const b=document.createElement('button');b.className='cs'+(k===SV.char?' sel':'')+(k===id?' look':'')+(SV.chars[k].own?'':' locked');b.innerHTML=`<img src="${heroPortrait(k,96).url}" alt="${CHARS[k].name}">${SV.chars[k].own?'':'<span class="lkb">🔒</span>'}`;b.onclick=()=>{if(SV.chars[k].own)selChar(k);LOOK=k;renderShop()};CS.appendChild(b)}
- const UB=$('unlockBox');UB.style.display=own?'none':'flex';UB.innerHTML=own?'':`<button class="btn pri buy" ${SV.coins<C.cost?'disabled':''}>Unlock · <span class="coin"></span>${C.cost}</button>`;if(!own)UB.firstChild.onclick=()=>{if(buyChar(id)){toast(C.name+' joins the crew');renderShop()}};
- $('tabs').style.display=own?'flex':'none';
- for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===SHOPTAB);
- const L=$('shopList');L.innerHTML='';const note=t=>{const n=document.createElement('div');n.className='note';n.textContent=t;L.appendChild(n)};
- if(!own){note(`Unlock ${C.name} to pick a starting weapon and buy upgrades. Signature weapon: ${WEAP[C.sig].name}.`);return}
- if(SHOPTAB==='pu'){for(const p of PUS){const rk=rank(p.id),mx=rk>=p.max,c=puCost(p),d=document.createElement('div');d.className='item';
+ $('stTitle').textContent=own&&lk.title?'“'+lk.title+'”':'';$('stTitle').onclick=ev=>{if(!own)return;ev.stopPropagation();SHEET='title';renderShop()};
+ const UB=$('unlockBox');UB.style.display=own?'none':'flex';UB.innerHTML=own?'':`<button class="btn pri buy" ${SV.coins<C.cost?'disabled':''}>Unlock · <span class="coin"></span>${C.cost}</button><div class="note">Signature weapon: ${WEAP[C.sig].name}. Each rider levels up and dresses separately.</div>`;if(!own)UB.firstChild.onclick=()=>{if(buyChar(id)){toast(C.name+' joins the crew');renderShop()}};
+ // the slots either side of the rider
+ const eq=(o.eq||[]).filter(r=>(SV.relics||[]).includes(r)),rel=i=>{const r=RELICS[eq[i]];return r?slotHTML('rl','Relic',`<span class="relic" style="--c:${r.col}">${r.gl}</span>`):slotHTML('rl','Relic','+',1)};
+ const bl=lk.blood||'map',bc=bl==='map'?BLOODCOL[MAPS[SV.map].id]:bl==='confetti'?null:(BLOODS[bl]||BLOODS.map)[1];
+ $('slotsL').innerHTML=own?slotHTML('arm','Gun',`<img src="${icon(o.start||C.sig).url}" alt="">`)+rel(0)+rel(1):'';
+ $('slotsR').innerHTML=own?slotHTML('comp','Pal',lk.comp&&PETS[lk.comp]?`<img class="px" src="${pixURL('p',lk.comp)}" alt="">`:'+',!(lk.comp&&PETS[lk.comp]))+slotHTML('grave','Grave',`<img class="px" src="${pixURL('g',GRAVE_ART[lk.grave]?lk.grave:'cross')}" alt="">`)+slotHTML('blood','Blood',`<i class="swatch" style="${bc?`background:radial-gradient(circle at 35% 30%,${mixh(bc,'#ffffff',.25)},${bc} 60%,${mixh(bc,'#000000',.5)})`:'background:conic-gradient(#ff4a6a,#ffd040,#4ad0ff,#7aff6a,#c87aff,#ff4a6a)'}"></i>`):'';
+ for(const b of document.querySelectorAll('#shop .slot'))b.onclick=()=>{SHEET=b.dataset.k;sfx('pop');renderShop()};
+ const nW=o.wpn.length,mx=Object.values(SV.mast||{}).reduce((a,b)=>a+b,0),pr=PUS.reduce((n,p)=>n+rank(p.id),0),pm=PUS.reduce((n,p)=>n+p.max,0);
+ $('dBtns').style.display=own?'grid':'none';$('dBtns').innerHTML=own?`<button class="dbig" data-k="arm"><b>Armory</b><small>${nW} gun${nW>1?'s':''} · mastery ${mx}</small></button><button class="dbig" data-k="trn"><b>Training</b><small>${pr} / ${pm} ranks</small></button>`:'';
+ for(const b of $('dBtns').children)b.onclick=()=>{SHEET=b.dataset.k;sfx('pop');renderShop()};
+ // the sheet
+ const sh=$('sheet'),L=$('shopList'),keep=SHEET&&sh.dataset.k===SHEET?L.scrollTop:0;sh.classList.toggle('on',!!SHEET&&(own||SHEET==='st'));sh.dataset.k=SHEET||'';L.innerHTML='';
+ if(!SHEET||(!own&&SHEET!=='st'))return;$('shTitle').textContent=SHEETN[SHEET]||'';
+ const note=t=>{const n=document.createElement('div');n.className='note';n.textContent=t;L.appendChild(n)};
+ if(SHEET==='trn'){for(const p of PUS){const rk=rank(p.id),mx=rk>=p.max,c=puCost(p),d=document.createElement('div');d.className='item';
    d.innerHTML=`<img src="${icon(p.id).url}" alt=""><div class="meta"><b>${p.name}</b><small>${p.desc}</small><div class="pips">${Array.from({length:p.max},(_,i)=>`<i class="${i<rk?'on':''}"></i>`).join('')}</div></div><button class="btn sm buy" ${mx||SV.coins<c?'disabled':''}>${mx?'Max':`<span class="coin"></span>${c}`}</button>`;
    d.querySelector('button').onclick=()=>buyPU(p);L.appendChild(d)}
   note(`Upgrades belong to ${C.name} only. Every character levels up separately.`);
   if(o.spent>0){const r=document.createElement('div');r.className='row';r.style.marginTop='6px';r.innerHTML=`<button class="btn sm">Refund ${C.name} (${o.spent})</button>`;r.firstChild.onclick=()=>{SV.coins+=o.spent;o.spent=0;o.pu={};save();TRm=traits();toast('Refunded.');renderShop()};L.appendChild(r)}}
- else if(SHOPTAB==='wp'){for(const wid in WEAP){const d0=WEAP[wid],own=o.wpn.includes(wid),c=WCOST[wid]||0,d=document.createElement('div');d.className='item';
+ else if(SHEET==='arm'){for(const wid in WEAP){const d0=WEAP[wid],own=o.wpn.includes(wid),c=WCOST[wid]||0,d=document.createElement('div');d.className='item';
    const mt=mastLv(wid),mc=MCOST[mt];
    d.innerHTML=`<img src="${icon(wid).url}" alt=""><div class="meta"><b>${d0.name}${wid===C.sig?' <span class="lvtag">Signature</span>':''}</b><small>${d0.info}</small><em>Awakens into ${d0.evo.name} with ${PASS[d0.pair].name}</em></div>${own?`<button class="btn sm buy" ${o.start===wid?'disabled':''}>${o.start===wid?'Starting':'Start with'}</button>`:`<button class="btn sm buy" ${SV.coins<c?'disabled':''}><span class="coin"></span>${c}</button>`}<div class="mst"><span class="pips">${Array.from({length:MMAX},(_,i)=>`<i class="${i<mt?'on':''}"></i>`).join('')}</span><span class="mtx">Mastery · ${mastText(wid)}</span><button class="btn sm mbuy" ${mt>=MMAX||SV.coins<mc?'disabled':''}>${mt>=MMAX?'Mastered':`<span class="coin"></span>${mc}`}</button></div>`;d.classList.add('wpi');
    d.querySelector('.mbuy').onclick=()=>{if(mt>=MMAX||SV.coins<mc)return;SV.coins-=mc;(SV.mast=SV.mast||{})[wid]=mt+1;save();sfx('buy');toast(d0.name+' mastery '+(mt+1)+'/'+MMAX+(mt+1===MMAX?': '+MAST5[wid][1]:''));renderShop()};
    d.querySelector('.buy').onclick=()=>{if(own){o.start=wid;save();toast(d0.name+' is now the starting weapon');renderShop();return}if(SV.coins<c)return;SV.coins-=c;o.wpn.push(wid);save();sfx('buy');toast(d0.name+' added to '+C.name+'’s arsenal');renderShop()};L.appendChild(d)}
   note(`Unlocked weapons show up in ${C.name}’s level-ups. Mastery works for every character: +8% damage per tier, and tier 5 adds a signature perk.`)}
- else if(SHOPTAB==='rl')renderRelics(L,id);
- else if(SHOPTAB==='st')renderStats(L,id);
- else if(SHOPTAB==='lk')renderLook(L,id);
- else{MAPS.forEach((M,i)=>{const un=SV.maps[i],d=document.createElement('div');d.className='item';d.innerHTML=`<img src="${icon(M.id).url}" alt=""><div class="meta"><b>${M.name}</b><small>Enemy HP ×${M.hp} · Speed ×${M.spd} · Coins ×${M.gold}</small><em>Best: ${fmtT(SV.best[i])}${un||!i?'':` · or survive 8:00 in ${MAPS[i-1].name}`}</em></div>${un?'<button class="btn sm buy" disabled>Open</button>':`<button class="btn sm buy" ${SV.coins<MAPCOST[i]?'disabled':''}><span class="coin"></span>${MAPCOST[i]}</button>`}`;
-  if(!un)d.querySelector('button').onclick=()=>{if(SV.coins<MAPCOST[i])return;SV.coins-=MAPCOST[i];SV.maps[i]=1;save();sfx('buy');toast(M.name+' is open');renderShop()};L.appendChild(d)});
-  note(`Lifetime: ${SV.runs} runs · ${SV.kills} kills · ${C.name}: ${o.runs} runs, ${o.kills} kills`);renderSaveBox(L)}}
+ else if(SHEET==='rl')renderRelics(L,id);
+ else if(SHEET==='st'){renderStats(L,id);note(`Lifetime: ${SV.runs} runs · ${SV.kills} kills · ${C.name}: ${o.runs} runs, ${o.kills} kills`);renderSaveBox(L)}
+ else renderLook(L,id,SHEET);
+ L.scrollTop=keep}
 
 const RAX=[['Damage','✚',o=>o.S.might,1,1.36],['Vitality','♥',o=>o.S.maxHp/100,.9,1.56],['Speed','≫',o=>o.S.speed/120,.94,1.24],['Haste','≋',o=>1-o.S.cd,0,.14],['Area','❋',o=>o.S.area,1,1.24],['Fortune','◉',o=>o.S.luck+(o.S.greed-1)*.5,1,1.65],['Grit','⬢',o=>o.S.armor+o.S.recovery*2,0,4.8]];
 function charStats(id,base){const sc=SV.char,o=SV.chars[id],pu=o.pu,G0=G;SV.char=id;if(base)o.pu={};G=null;const S0=computeStats();o.pu=pu;SV.char=sc;G=G0;return{S:S0}}
@@ -3411,16 +3461,16 @@ function drawGrave(){const g=G.grave;if(!g)return;const u=Math.min(1,(TT-g.t0)/.
  const pn=document.querySelector('#over .panel'),ph=pn&&$('over').classList.contains('on')?pn.offsetHeight:0,sy0=Math.max(120,(H-ph)/2+20),ty=g.y-h/2-(sy0-H/2)/ZOOM;cam.x+=(g.x-cam.x)*.08;cam.y+=(ty-cam.y)*.08}
 
 // ---- the Look tab in the Loadout
-function renderLook(L,id){const lk=lookOf(id),O=SV.cos.own,C=CHARS[id];
+function renderLook(L,id,kind){const lk=lookOf(id),O=SV.cos.own,C=CHARS[id];
  const tile=(kind,v,name,img,own)=>{const on=lk[kind]===v,b=document.createElement('button');b.className='cos'+(on?' on':'')+(own?'':' locked');b.innerHTML=`${img?`<img src="${img}" alt="">`:'<span class="cnone">—</span>'}<small>${own||kind==='title'?name:'???'}</small>`;
   b.onclick=()=>{if(!own){toast('Unlock: '+(COSRC[kind][v]||'keep riding'));return}lk[kind]=v;save();sfx('buy');renderShop()};return b};
- const sec=(t,n,m)=>{const g=document.createElement('div');g.className='sgrp';g.textContent=t+' · '+n+'/'+m;L.appendChild(g);const d=document.createElement('div');d.className='cosg';L.appendChild(d);return d};
+ const sec=(t,n,m)=>{if(kind){$('shTitle').innerHTML=t+' <small class="shn">'+n+'/'+m+'</small>'}else{const g=document.createElement('div');g.className='sgrp';g.textContent=t+' · '+n+'/'+m;L.appendChild(g)}const d=document.createElement('div');d.className='cosg';L.appendChild(d);return d};
  const cids=Object.keys(PETS),gids=Object.keys(GRAVES),bids=Object.keys(BLOODS);
- let d=sec('Companion',O.comp.length,cids.length);d.appendChild(tile('comp','','None',null,1));for(const c of cids)d.appendChild(tile('comp',c,COMPS[c],pixURL('p',c),O.comp.includes(c)));
- d=sec('Tombstone',O.grave.length,gids.length);for(const g of gids)d.appendChild(tile('grave',g,GRAVES[g],pixURL('g',g),O.grave.includes(g)));
- d=sec('Blood',O.blood.length,bids.length);d.classList.add('bl');for(const b of bids){const own=O.blood.includes(b),col=b==='map'?BLOODCOL[MAPS[SV.map].id]:b==='confetti'?null:BLOODS[b][1],t=tile('blood',b,BLOODS[b][0],null,own);t.querySelector('span').outerHTML=`<span class="swatch" style="${col?`background:radial-gradient(circle at 35% 30%,${mixh(col,'#ffffff',.25)},${col} 60%,${mixh(col,'#000000',.5)})`:'background:conic-gradient(#ff4a6a,#ffd040,#4ad0ff,#7aff6a,#c87aff,#ff4a6a)'}"></span>`;d.appendChild(t)}
- const allT=Object.keys(COSRC.title);d=sec('Title',O.title.length,allT.length);d.classList.add('tt2');d.appendChild(tile('title','','No title',null,1));for(const t of allT){const b=tile('title',t,t,null,O.title.includes(t));b.querySelector('span').remove();d.appendChild(b)}
- const n=document.createElement('div');n.className='note';n.textContent=`${C.name}’s look. Each rider dresses separately. Locked pieces come from achievements on the Bounty Board.`;L.appendChild(n)}
+ const K=kind||'';let d;if(!K||K==='comp'){d=sec('Companion',O.comp.length,cids.length);d.appendChild(tile('comp','','None',null,1));for(const c of cids)d.appendChild(tile('comp',c,COMPS[c],pixURL('p',c),O.comp.includes(c)))}
+ if(!K||K==='grave'){d=sec('Tombstone',O.grave.length,gids.length);for(const g of gids)d.appendChild(tile('grave',g,GRAVES[g],pixURL('g',g),O.grave.includes(g)))}
+ if(!K||K==='blood'){d=sec('Blood',O.blood.length,bids.length);d.classList.add('bl');for(const b of bids){const own=O.blood.includes(b),col=b==='map'?BLOODCOL[MAPS[SV.map].id]:b==='confetti'?null:BLOODS[b][1],t=tile('blood',b,BLOODS[b][0],null,own);t.querySelector('span').outerHTML=`<span class="swatch" style="${col?`background:radial-gradient(circle at 35% 30%,${mixh(col,'#ffffff',.25)},${col} 60%,${mixh(col,'#000000',.5)})`:'background:conic-gradient(#ff4a6a,#ffd040,#4ad0ff,#7aff6a,#c87aff,#ff4a6a)'}"></span>`;d.appendChild(t)}}
+ if(!K||K==='title'){const allT=Object.keys(COSRC.title);d=sec('Title',O.title.length,allT.length);d.classList.add('tt2');d.appendChild(tile('title','','No title',null,1));for(const t of allT){const b=tile('title',t,t,null,O.title.includes(t));b.querySelector('span').remove();d.appendChild(b)}}
+ const n=document.createElement('div');n.className='note';n.textContent=`Each rider dresses separately. Locked pieces come from achievements on the Bounty Board.`;L.appendChild(n)}
 
 // ================= the Wanted hunt
 // Ride out on the day's map; the outlaw is out there somewhere, keeping its distance.
@@ -3511,7 +3561,9 @@ document.addEventListener('touchmove',e=>{if(e.target===cv)e.preventDefault()},{
 document.addEventListener('pointerdown',unlockAudio);
 $('bPlay').onclick=openMaps;$('tWanted').onclick=()=>openBounty('today');$('bBack').onclick=toTitle;$('wlOk').onclick=toTitle;for(const b of $('bTabs').children)b.onclick=()=>{BTAB=b.dataset.t;renderBounty();$('bList').scrollTop=0};$('tCrew').onclick=()=>openShop();
 $('mBack').onclick=toTitle;$('mGo').onclick=()=>{if(SV.maps[VIEWMAP]){SV.map=VIEWMAP;save();startRun()}};
-let SHOPBACK=0;$('sBack').onclick=()=>{trkShop(0);if(SHOPBACK){SHOPBACK=0;openMaps()}else toTitle()};for(const b of $('tabs').children)b.onclick=()=>{SHOPTAB=b.dataset.t;renderShop()};
+let SHOPBACK=0;$('sBack').onclick=()=>{if(SHEET){SHEET=null;renderShop();return}trkShop(0);if(SHOPBACK){SHOPBACK=0;openMaps()}else toTitle()};
+$('shClose').onclick=()=>{SHEET=null;renderShop()};$('rPrev').onclick=()=>riderStep(-1);$('rNext').onclick=()=>riderStep(1);
+{const st=$('stage');let sx=null,sw=0;st.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sw=0},{passive:true});st.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>45){sw=1;riderStep(dx<0?1:-1)}});st.onclick=()=>{if(sw){sw=0;return}SHEET='st';sfx('pop');renderShop()}}
 $('lReroll').onclick=()=>{if(P.rerolls>0){P.rerolls--;if(P.rt){P.rt.rrLv++;P.rt.rrTot=(P.rt.rrTot||0)+1}openLevelUp()}};$('lSkip').onclick=()=>{if(mode!=='lvl')return;P.pending--;afterModal()};
 $('chOk').onclick=()=>{if(mode==='chest')afterModal()};
 $('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();kinoInteract()});$('powBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();usePower()});$('pRes').onclick=togglePause;

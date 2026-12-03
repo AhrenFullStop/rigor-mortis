@@ -3,7 +3,7 @@
 A Vampire Survivors style gunslinger vs zombies survival game. Single-file HTML5 canvas, installable as an app.
 
 Play: open the GitHub Pages site on your phone in Chrome, then ⋮ → Add to Home screen (or Install app).
-Progress is saved on the device. Move it between devices with Loadout → Realms → Copy save code / Restore from code.
+Progress is saved on the device. Move it between devices with Loadout → tap your rider (Records) → Copy save code / Restore from code.
 
 ## Bounties
 
@@ -13,7 +13,7 @@ A daily layer on top of the runs. Tap the swaying Wanted poster on the title scr
 - **Records**: around a hundred tiered achievements, from the grind (Body Count, Still Breathing) to the player-is-not-okay (Unattended: survive without ever moving). Each tier earns notches and coins. Anything already provable from an old save is granted on first load.
 - **Ledger**: every past day, every unlock with its date, and a wall of the outlaws you brought in.
 
-Unlocks pop up mid-run as a toast at the top of the screen. Cosmetics live in Loadout → **Look**, per rider: a companion that follows you about, the tombstone that drops where you fall, the blood colour, and a title. The **Marked Deck** relic gives one contract reroll a day and more frequent sightings of the outlaw.
+Unlocks pop up mid-run as a toast at the top of the screen. Cosmetics are the slots beside your rider in Loadout, set per rider: a companion that follows you about, the tombstone that drops where you fall, the blood colour, and a title. The **Marked Deck** relic gives one contract reroll a day and more frequent sightings of the outlaw.
 
 Everything is stored in the save (`SV.ach`, `SV.life`, `SV.day`, `SV.hist`, `SV.wall`, `SV.cos`), so the save code and cloud sync carry it. In co-op the host sends each guest what it tracked for them at the end of the run, and riders see each other's companions and titles.
 

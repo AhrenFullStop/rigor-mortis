@@ -191,15 +191,27 @@ class Rooms {
     const now = Date.now();
     for (const seat of room.away.values()) { seat.run = false; seat.at = now; }
   }
-  publicList() {
-    const out = [];
+  // A run that has already started is hidden from the open list, because a
+  // stranger walking into somebody's wave 12 is not a feature. But the rider
+  // whose seat is still being held in there is not a stranger: without this
+  // they refresh, see an empty list, and have to be told the code again by the
+  // person they were playing with.
+  publicList(conn) {
+    const out = [], mine = [];
     for (const r of this.rooms.values()) {
+      const seat = conn ? r.seatOf(conn) : null;
+      if (seat) {
+        const i = r.info();
+        i.mine = true; i.pid = seat.pid;
+        mine.push(i);
+        continue;
+      }
       if (!r.public || r.phase !== 'lobby' || r.hostAway) continue;
       if (r.seats >= MAX_PLAYERS) continue;
       out.push(r.info());
     }
     out.sort((a, b) => b.players - a.players || a.age - b.age);
-    return out.slice(0, 40);
+    return mine.concat(out.slice(0, 40));
   }
   // hard: the player chose to go (Leave, kicked). soft: the socket died, which
   // on a phone usually just means they switched apps -- hold the seat.

@@ -480,8 +480,11 @@ function paintList(rows) {
   L.innerHTML = '';
   if (!rows.length) { const d = document.createElement('div'); d.className = 'note'; d.textContent = NET.state === 'on' ? 'No open posses right now.' : ''; L.appendChild(d); return; }
   for (const r of rows) {
-    const d = document.createElement('div'); d.className = 'lobrow';
-    d.innerHTML = '<b>' + esc(r.code) + '</b><span>' + esc(r.host || 'someone') + ' · ' + (MAPS[r.map] ? MAPS[r.map].name : '?') + '</span><span class="ptag">' + r.players + '/' + r.max + '</span>';
+    const d = document.createElement('div'); d.className = 'lobrow' + (r.mine ? ' mine' : '');
+    const where = (MAPS[r.map] ? MAPS[r.map].name : '?');
+    d.innerHTML = '<b>' + esc(r.code) + '</b><span>' +
+      (r.mine ? 'your seat is held · ' + where + (r.phase === 'run' ? ' · riding' : '') : esc(r.host || 'someone') + ' · ' + where) +
+      '</span><span class="ptag' + (r.mine ? ' rdy' : '') + '">' + (r.mine ? 'REJOIN' : r.players + '/' + r.max) + '</span>';
     d.onclick = () => doJoin(r.code);
     L.appendChild(d);
   }
@@ -910,7 +913,7 @@ function writeSnap(pl) {
   }
   // world bits the HUD needs
   u16(Math.min(65535, G.kills)); u8(G.wave.n); u8(Math.min(255, Math.ceil(G.wave.brk))); u8(Math.min(255, Math.ceil(G.wave.t)));
-  u8(G.plv); u8(Math.min(255, Math.ceil(G.shake))); u8(Math.min(255, Math.round((G.flash || 0) * 100)));
+  u8(G.plv); u8(Math.min(255, Math.ceil(G.shake))); u8(Math.max(0, Math.min(255, Math.round((G.flash || 0) * 100))));
   // the rest of the party
   const mates = G.players.filter(p => p !== pl);
   u8(mates.length);
@@ -1017,7 +1020,7 @@ function readSnap(dv) {
     M.car.wreck = f2 & 1; M.car.burn = (f2 & 2) ? 1 : 0; M.car.lit = (f2 & 4) ? 1 : 0;
     M.car.hpf = u8() / 255; M.car.vx = i16() * 8; M.car.vy = i16() * 8;
   }
-  s.kills = u16(); s.wave = u8(); s.brk = u8(); s.wt = u8(); s.plv = u8(); s.shake = u8(); s.flash = u8() / 100;
+  s.kills = u16(); s.wave = u8(); s.brk = u8(); s.wt = u8(); s.plv = u8(); s.shake = u8(); s.flash = Math.min(1, u8() / 100);
   const nM = u8();
   for (let i = 0; i < nM; i++) {
     const m = { pid: u8(), x: rx(), y: ry(), hpf: u8() / 255, lv: u8() };
@@ -1274,7 +1277,7 @@ MP.hook.gTick = function (dt) {
   }
   G.shake = Math.max(0, G.shake - dt * 20);
   if (pl.hurtFl > 0) pl.hurtFl -= dt;
-  if (G.flash > 0) G.flash -= dt;
+  G.flash = Math.max(0, G.flash - dt);
   prefetch(G.map, cam.x, cam.y);
   if (performance.now() - NET.lastSnap > 6000 && NET.lastSnap) { NET.lastSnap = performance.now(); banner('Host is quiet…', 'Still trying'); }
 };

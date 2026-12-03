@@ -180,7 +180,7 @@ function onText(c, m) {
     }
     case 'ping': return c.sendText({ t: 'pong', s: m.s });
     case 'rtt': { c.rtt = Math.max(0, Math.min(5000, m.ms | 0)); return; }
-    case 'list': return c.sendText({ t: 'lobbies', lobbies: rooms.publicList() });
+    case 'list': return c.sendText({ t: 'lobbies', lobbies: rooms.publicList(c) });
 
     case 'create': {
       if (c.room) rooms.drop(c);

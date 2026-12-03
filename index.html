@@ -316,6 +316,9 @@ h2.ser{font-size:18px}
 .prow .ptag.rdy{color:#9affc8}
 .lobrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.04);cursor:pointer}
 .lobrow b{font:900 17px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--acc)}
+/* the run you were already in, waiting for you - not one of the open ones */
+.lobrow.mine{border-color:rgba(142,240,176,.5);background:rgba(142,240,176,.07)}
+.lobrow.mine b{color:#8ef0b0}
 .lobrow span{flex:1;min-width:0;font-size:12.5px;color:var(--dim);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mapchip{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
 .mapchip button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:800 12px inherit;padding:7px 11px;border-radius:99px;cursor:pointer}
@@ -2348,10 +2351,11 @@ function update(dt){G.time+=dt;G.stampN=0;HSRC='';
  updPicks(dt);
  use(G.me);updMisc(dt);if(crew.length>1)updDowned(dt);if(G.hunt)huntTick(dt);for(const pl of crew)trkTick(pl,dt);
  for(const pl of crew){if(pl.hurtFl>0)pl.hurtFl-=dt}
- G.shake=Math.max(0,G.shake-dt*20);if(G.flash>0)G.flash-=dt;prefetch(G.map,cam.x,cam.y);
+ G.shake=Math.max(0,G.shake-dt*20);G.flash=Math.max(0,G.flash-dt);prefetch(G.map,cam.x,cam.y);
  if(MP.hook.tick)MP.hook.tick(dt);
  // In co-op mode stays 'play' while you pick, so this has to respect G.pick:
  // without it the cards were rebuilt and re-rolled every single frame.
+ if(G.pick&&!document.querySelector('.scr.on'))G.pick=0;   // nothing to pick: let them move
  if(mode==='play'&&P.pending>0&&!P.down&&!(G&&(G.pick||G.menu)))openLevelUp()}
 // A mate's rider: replay the movement input their client sent us.
 function updMate(dt,pl){const s=pl.S;if(!s)return;
@@ -2871,7 +2875,7 @@ function openLevelUp(){if(ruleOn('butter')){const o0=genOptions(),o=o0[(R()*o0.l
 function applyOpt(o){switch(o.t){case'w':{const w=P.weapons.find(x=>x.id===o.id);(w.rolls=w.rolls||[])[w.lv-1]=o.roll||1;w.lv++;wcalc(w);break}case'nw':addWeapon(o.id);break;case'p':{const p=P.passives.find(x=>x.id===o.id);(p.rolls=p.rolls||Array(p.lv).fill(1)).push(o.roll||1);p.lv++;break}case'np':P.passives.push({id:o.id,lv:1,rolls:[o.roll||1]});break;case'dud':break;case'pocket':P.coins+=o.v;break;case'heal':heal(Math.round(30*(o.roll||1)));break;case'gold':P.coins+=Math.round(25*(o.roll||1));break}refreshStats()}
 function choose(o){if(mode!=='lvl'&&!(G&&G.pick))return;if(P.rt){if(P.rt.rrLv>0&&P.rerolls<=0&&P.opts&&P.opts[0]===o)P.rt.indec=1;P.rt.rrLv=0}applyOpt(o);P.pending--;if(MP.hook.chose)MP.hook.chose(o);afterModal()}
 function afterModal(){if(P.pending>0&&!P.down){openLevelUp();return}if(G)G.pick=0;if(mode!=='play'&&mode!=='over'&&mode!=='revive')mode='play';show(null)}
-function openChest(kind){if(MP.on)G.pick=1;else mode='chest';P.st.chest++;const res=[];
+function openChest(kind){P.st.chest++;const res=[];
  const evos=P.weapons.filter(w=>!w.evo&&w.lv>=8&&P.passives.find(p=>p.id===WEAP[w.id].pair));
  if(evos.length){const w=evos[0];w.evo=true;wcalc(w);res.push({ev:w});if(P.rt)P.rt.evo.push(w.id)}
  if(!evos.length||kind===2){let n=(kind>=2?3:1)+(hasRel('map')?1:0);const r=R();if(r<.03*S.luck)n=5;else if(r<.12*S.luck)n=Math.max(n,3);
@@ -3670,6 +3674,6 @@ resize();backfill();toTitle();cloudInit();if(GIFT)$('tNote').textContent='+'+GIF
 <script src="mp.js" defer onerror="window.MPFAIL=1"></script>
 <script src="voice.js" defer onerror="window.VOICEFAIL=1"></script>
 <script>addEventListener('load',()=>setTimeout(()=>{if(!MP.openCoop){const b=document.getElementById('bCoop'),s=document.getElementById('coopTag');if(b)b.disabled=true;if(s){s.textContent='unavailable';s.className='err'}}},1500));</script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261202talk1').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261203fix1').catch(()=>{}));</script>
 </body>
 </html>

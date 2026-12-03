@@ -110,14 +110,38 @@ const ok = (c, l) => { console.log((c ? '  PASS  ' : '  FAIL  ') + l); if (!c) f
   });
   ok(told.pid === ridePid && told.late === true, 'host told to re-seat them (pid ' + told.pid + ', late ' + told.late + ')');
 
-  // --- 5. a stranger cannot walk into a private posse from the open list
+  // --- 5. the run you are already in shows up when you come back
+  // Refreshing the page loses the code. The open list hides a running game from
+  // strangers, which left the rider whose seat is being held with an empty list
+  // and no way back in except being told the code again.
+  rider2.ws.terminate();
+  await untilLobby(host, l => l.players.some(p => p.pid === ridePid && p.away));
+  const backAgain = client('Cal', 'cid-rider');
+  await backAgain.open;
+  backAgain.send({ t: 'list' });
+  const seen = await backAgain.waitFor('lobbies');
+  const row = (seen.lobbies || []).find(r => r.code === code);
+  ok(!!row, 'the run with my held seat is in the list (' + (seen.lobbies || []).map(r => r.code).join(',') + ')');
+  ok(!!row && row.mine === true && row.pid === ridePid, 'it is flagged as mine, with my seat number');
+  ok(!!row && row.phase === 'run', 'and it says the run is already going');
+
+  const outsider = client('Someone', 'cid-outsider');
+  await outsider.open;
+  outsider.send({ t: 'list' });
+  const theirs = await outsider.waitFor('lobbies');
+  ok(!(theirs.lobbies || []).some(r => r.code === code), 'a stranger still cannot see the running game');
+  try { outsider.ws.close() } catch (e) {}
+  backAgain.send({ t: 'join', code: code });
+  await backAgain.waitFor('room');
+
+  // --- 6. a stranger cannot walk into a private posse from the open list
   const stranger = client('Nobody', 'cid-stranger');
   await stranger.open;
   stranger.send({ t: 'join', any: 1 });
   const none = await stranger.waitFor('err');
   ok(none.code === 'none', 'invite-only posse is not offered to quick join');
 
-  for (const c of [host, mate, rider2, stranger, phone2]) try { c.ws.close(); } catch (e) {}
+  for (const c of [host, mate, backAgain, stranger, phone2]) try { c.ws.close(); } catch (e) {}
   await sleep(200);
   console.log(fails ? '\n' + fails + ' FAILED' : '\nall good');
   process.exit(fails ? 1 : 0);

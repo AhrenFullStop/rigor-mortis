@@ -1949,8 +1949,14 @@ function bakeChunk(M,kx,ky){if(M.fixed)return M.cave?bakeMine(M,kx,ky):M.city?ba
   g.save();g.clip(path);g.translate(h.x,h.y);g.scale(1,h.ry/h.rx);const gr=g.createRadialGradient(0,-h.rx*.15,0,0,0,h.rx*1.2);gr.addColorStop(0,rgba(P.wall,0));gr.addColorStop(.55,rgba(P.wall,0));gr.addColorStop(.85,rgba(P.wall,.6));gr.addColorStop(1,rgba(P.wall,.95));g.fillStyle=gr;g.fillRect(-h.rx*1.5,-h.rx*1.5,h.rx*3,h.rx*3);g.restore();
   g.save();g.lineWidth=1.6;const lg=g.createLinearGradient(h.x-h.rx,h.y-h.ry,h.x+h.rx,h.y+h.ry);lg.addColorStop(0,rgba(P.rim,0));lg.addColorStop(.5,rgba(P.rim,.15));lg.addColorStop(1,rgba(P.rim,.55));g.strokeStyle=lg;g.stroke(path);g.restore()}
  return c}
-function getChunk(M,kx,ky){const k=(M.cave?M.id+FM.depth:M.id)+':'+kx+','+ky;let c=CC.get(k);if(c){CC.delete(k);CC.set(k,c);return c}c=bakeChunk(M,kx,ky);const L=DEC.get(k);if(L)for(const d of L)drawDecal(c,M,kx,ky,d);CC.set(k,c);if(CC.size>CCMAX)CC.delete(CC.keys().next().value);return c}
-function prefetch(M,camx,camy){const m=CH*.6,x0=Math.floor((camx-VW/2-m)/CH),x1=Math.floor((camx+VW/2+m)/CH),y0=Math.floor((camy-VH/2-m)/CH),y1=Math.floor((camy+VH/2+m)/CH);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(!CC.has(M.id+':'+x+','+y)){getChunk(M,x,y);return}}}
+// One key, used by both the baker and the prefetcher. They used to spell it
+// out separately and the prefetcher left the mine depth off, so down the mine
+// its lookup never matched anything the cache held: it decided the first tile
+// on screen was missing every single frame, fetched that one, and gave up. The
+// tiles ahead of you were then baked during the draw instead of before it.
+const chunkKey=(M,kx,ky)=>(M.cave?M.id+(FM?FM.depth:0):M.id)+':'+kx+','+ky;
+function getChunk(M,kx,ky){const k=chunkKey(M,kx,ky);let c=CC.get(k);if(c){CC.delete(k);CC.set(k,c);return c}c=bakeChunk(M,kx,ky);const L=DEC.get(k);if(L)for(const d of L)drawDecal(c,M,kx,ky,d);CC.set(k,c);if(CC.size>CCMAX)CC.delete(CC.keys().next().value);return c}
+function prefetch(M,camx,camy){const m=CH*.6,x0=Math.floor((camx-VW/2-m)/CH),x1=Math.floor((camx+VW/2+m)/CH),y0=Math.floor((camy-VH/2-m)/CH),y1=Math.floor((camy+VH/2+m)/CH);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(!CC.has(chunkKey(M,x,y))){getChunk(M,x,y);return}}}
 
 // ================= gunslinger (outlined, cel-shaded)
 function traits(){return{stage:stageOf(totalRanks()),bulk:rank('maxhp'),horns:rank('might'),plates:rank('armor'),moss:rank('recovery'),pulse:rank('cooldown'),frills:rank('area'),fins:rank('speed'),lure:rank('magnet'),crest:rank('growth'),gold:rank('greed'),eyes:rank('luck'),twin:rank('amount'),halo:rank('revival')}}
@@ -3674,6 +3680,6 @@ resize();backfill();toTitle();cloudInit();if(GIFT)$('tNote').textContent='+'+GIF
 <script src="mp.js" defer onerror="window.MPFAIL=1"></script>
 <script src="voice.js" defer onerror="window.VOICEFAIL=1"></script>
 <script>addEventListener('load',()=>setTimeout(()=>{if(!MP.openCoop){const b=document.getElementById('bCoop'),s=document.getElementById('coopTag');if(b)b.disabled=true;if(s){s.textContent='unavailable';s.className='err'}}},1500));</script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261203fix1').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20261203fix2').catch(()=>{}));</script>
 </body>
 </html>

@@ -12,7 +12,7 @@
 if (typeof MP === 'undefined' || !MP.hook) return;
 
 // ---------------------------------------------------------------- config
-const PROTO = 1, SNAPV = 1;
+const PROTO = 1, SNAPV = 2;
 const TICK_IN = 1 / 30;        // input send rate
 const TICK_SNAP = 1 / 16;      // snapshot rate
 const TICK_WORLD = 1 / 8;      // fixed-map world state (doors, depth, traffic)
@@ -796,6 +796,7 @@ function takeTally(t) {
   if (t.rt && pl.rt) for (const k in t.rt) if (RT_LOCAL.indexOf(k) < 0) pl.rt[k] = t.rt[k];
 }
 
+MP.dbg = { writeSnap: pl => writeSnap(pl) };
 MP.hook.wipe = function () {};
 // goop: the host decides who got hit; the guest wipes it off and says so
 MP.hook.goop = function (pl) { ev(pl.pid, { k: 'goop' }); };
@@ -883,6 +884,7 @@ function grow(need) {
   buf = new ArrayBuffer(Math.max(need, buf.byteLength * 2)); DV = new DataView(buf);
 }
 
+const SNAP_CAP = { e: 240, g: 140, p: 110 };
 function writeSnap(pl) {
   const ox = Math.round(pl.x), oy = Math.round(pl.y);
   const hw = VW * VIEWPAD / 2 + 60, hh = VH * VIEWPAD / 2 + 90;
@@ -893,6 +895,18 @@ function writeSnap(pl) {
     f32 = v => { DV.setFloat32(o, v); o += 4 },
     rx = x => i16(Math.round((x - ox) * SC)), ry = y => i16(Math.round((y - oy) * SC));
   const vis = (x, y) => Math.abs(x - pl.x) < hw && Math.abs(y - pl.y) < hh;
+  // late-game crowds: send only the nearest few hundred, so a snapshot stays a few KB
+  const near = (arr, cap, ok) => {
+    const out = [];
+    for (const a of arr) if (!a.dead && vis(a.x, a.y) && (!ok || ok(a))) out.push(a);
+    if (out.length <= cap) return out;
+    const d = a => (a.x - pl.x) * (a.x - pl.x) + (a.y - pl.y) * (a.y - pl.y);
+    for (const a of out) a._d = d(a) - (a.boss ? 1e9 : 0);
+    // keep the host's order: guests match gems by index between snapshots
+    const cut = out.map(a => a._d).sort((p, q) => p - q)[cap - 1];
+    let n = 0;
+    return out.filter(a => a._d <= cut && n++ < cap);
+  };
 
   grow(256 * 1024);
   u8(3); u8(pl.pid);                       // SNAP_ONE header, server strips the pid
@@ -925,15 +939,14 @@ function writeSnap(pl) {
   for (const m of mates) {
     u8(m.pid); rx(m.x); ry(m.y);
     u8(Math.max(0, Math.min(255, Math.round(m.hp / ((m.S && m.S.maxHp) || 100) * 255))));
-    u8(Math.min(255, m.lv));
+    u8(Math.min(255, m.lv)); u16(Math.min(65535, Math.floor(m.coins || 0))); u8(Math.round(Math.max(0, Math.min(1, (m.xp || 0) / (m.xpNext || 1))) * 255));
     u8((m.down ? 1 : 0) | (m.gone ? 2 : 0) | (m.mv ? 4 : 0) | (m.face > 0 ? 8 : 0) | (m.drv ? 16 : 0) | (m.invT > 0 ? 32 : 0) | (m.shieldT > 0 ? 64 : 0) | (m.actT > 0 ? 128 : 0));
     u8(Math.min(255, Math.ceil(m.downT))); u8(Math.min(255, Math.ceil(m.revT * 50)));
     if (m.drv) { const c = m.drv; rx(c.x); ry(c.y); i16(Math.round(c.a * 1000)); u8(c.wreck ? 1 : 0); u8(Math.max(0, CARKEYS.indexOf(c.kind))); u8(Math.max(0, CARCOL.indexOf(c.col))); }
   }
   // enemies in view
   let nE = 0; const eAt = o; u16(0);
-  for (const e of G.enemies) {
-    if (e.dead || !vis(e.x, e.y)) continue;
+  for (const e of near(G.enemies, SNAP_CAP.e)) {
     u16(e.id & 65535);
     const ti = ETYPE.indexOf(e.type);
     u8((ti < 0 ? 0 : ti) | (e.pod ? 32 : 0) | (e.ghost ? 64 : 0) | (e.dash ? 128 : 0));
@@ -947,8 +960,7 @@ function writeSnap(pl) {
   DV.setUint16(eAt, nE);
   // xp gems
   let nG = 0; const gAt = o; u16(0);
-  for (const g of G.gems) {
-    if (g.dead || !vis(g.x, g.y)) continue;
+  for (const g of near(G.gems, SNAP_CAP.g)) {
     rx(g.x); ry(g.y); u8((g.v <= 2 ? 0 : g.v <= 9 ? 1 : g.v <= 40 ? 2 : 3) | (g.big ? 4 : 0));
     nG++;
     if (o > buf.byteLength - 4096) break;
@@ -964,8 +976,7 @@ function writeSnap(pl) {
   DV.setUint16(kAt, nK);
   // projectiles other riders fired (this rider predicts their own)
   let nP = 0; const pAt = o; u16(0);
-  for (const p of G.projs) {
-    if (p.dead || p.o === pl.pid || !vis(p.x, p.y)) continue;
+  for (const p of near(G.projs, SNAP_CAP.p, p => p.o !== pl.pid)) {
     const ki = PKIND.indexOf(p.k); if (ki < 0) continue;
     u8(ki); rx(p.x); ry(p.y);
     i16(Math.round((p.vx || 0) / 8)); i16(Math.round((p.vy || 0) / 8));
@@ -1043,7 +1054,7 @@ function readSnap(dv) {
   s.kills = u16(); s.wave = u8(); s.brk = u8(); s.wt = u8(); s.plv = u8(); s.shake = u8(); s.flash = Math.min(1, u8() / 100);
   const nM = u8();
   for (let i = 0; i < nM; i++) {
-    const m = { pid: u8(), x: rx(), y: ry(), hpf: u8() / 255, lv: u8() };
+    const m = { pid: u8(), x: rx(), y: ry(), hpf: u8() / 255, lv: u8(), coins: u16(), xpf: u8() / 255 };
     const f = u8();
     m.down = !!(f & 1); m.gone = !!(f & 2); m.mv = !!(f & 4); m.face = (f & 8) ? 1 : -1; m.driving = !!(f & 16); m.inv = !!(f & 32); m.shield = !!(f & 64); m.act = !!(f & 128);
     m.downT = u8(); m.revT = u8() / 50;
@@ -1100,6 +1111,8 @@ MP.hook.tick = function (dt) {
   snapT -= dt;
   if (snapT > 0) return;
   snapT = TICK_SNAP;
+  // a slow uplink must not queue snapshots: stale ones only add lag, so skip this beat
+  if (NET.ws && NET.ws.bufferedAmount > 48 * 1024) return;
   for (const pl of G.players) {
     if (pl.loc || pl.gone) continue;
     const keep = P; use(G.me);
@@ -1353,7 +1366,7 @@ function applySnap(dt) {
     const am = a && a.mates.find(x => x.pid === m.pid);
     p.x = am ? lerp2(am.x, m.x) : m.x;
     p.y = am ? lerp2(am.y, m.y) : m.y;
-    p.hp = m.hpf * ((p.S && p.S.maxHp) || 100); p.lv = m.lv;
+    p.hp = m.hpf * ((p.S && p.S.maxHp) || 100); p.lv = m.lv; p.coins = m.coins; p.xpf = m.xpf;
     p.down = m.down ? 1 : 0; p.gone = m.gone ? 1 : 0; p.mv = m.mv ? 1 : 0; p.face = m.face;
     p.downT = m.downT; p.revT = m.revT;
     p.invT = m.inv ? 1 : 0; p.shieldT = m.shield ? 1 : 0; p.actT = m.act ? 1 : 0;
@@ -1370,13 +1383,16 @@ function applySnap(dt) {
   const prev = G.eMap || new Map();
   const next = new Map();
   G.enemies.length = 0;
+  // index the older snapshot once, not a linear search per enemy per frame
+  let aMap = null;
+  if (a && a !== s) { if (!a.eIdx) { a.eIdx = new Map(); for (const q of a.enemies) a.eIdx.set(q.id, q); } aMap = a.eIdx; }
   for (const e of s.enemies) {
     const old = prev.get(e.id);
     const h = hash32(e.id);
     const o = old || {
       id: e.id, vi: h % 12, ph: (h >>> 8) / 16777216 * Math.PI * 2, kx: 0, ky: 0, kt: 0, chill: 0, sc: e.sc, r: 12,
     };
-    const ae = a && a !== s ? a.enemies.find(q => q.id === e.id) : null;
+    const ae = aMap ? aMap.get(e.id) : null;
     o.x = ae ? lerp2(ae.x, e.x) : e.x;
     o.y = ae ? lerp2(ae.y, e.y) : e.y;
     o.type = e.type; o.pod = e.pod ? 1 : 0; o.ghost = e.ghost ? 1 : 0; o.dash = e.dash ? 1 : 0;
@@ -1387,7 +1403,8 @@ function applySnap(dt) {
     G.enemies.push(o); next.set(e.id, o);
   }
   // anything that vanished within sight probably died: throw some blood
-  if (prev.size) for (const [id, o] of prev) {
+  // (a full snapshot is capped to the nearest few hundred, so then a vanish may just be distance)
+  if (prev.size && s.enemies.length < SNAP_CAP.e) for (const [id, o] of prev) {
     if (next.has(id)) continue;
     if (Math.abs(o.x - pl.x) > VW * .6 || Math.abs(o.y - pl.y) > VH * .6) continue;
     burst(o.x, o.y - (o.r || 12) * 1.4, mixh(BLOODCOL[G.map.id], '#ff2020', .35), o.elite ? 20 : 6, o.elite ? 240 : 140, 1);

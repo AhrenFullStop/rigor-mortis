@@ -336,6 +336,8 @@ function onBinary(c, data) {
     const out = Buffer.allocUnsafe(buf.length - 1);
     out[0] = 2;
     buf.copy(out, 1, 2);
+    // a guest on a slow link: drop this snapshot rather than queue it, the next one is fresher
+    if (v.ws.bufferedAmount > 64 * 1024) return;
     v.sendBin(out);
     room.touched = Date.now();
   }

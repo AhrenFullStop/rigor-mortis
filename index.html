@@ -654,7 +654,7 @@ h2.ser{font-size:18px}
 <div id="pause" class="scr dim"><div class="panel">
   <h2 class="ser">Paused</h2>
   <div id="pStats" class="statgrid"></div>
-  <div class="stack"><button class="btn pri" id="pRes">Resume</button><button class="btn" id="pAch">Achievements &amp; mission</button><button class="btn" id="pNums">Damage numbers</button><button class="btn" id="pSnd">Sound</button><button class="btn" id="pQuit">End run</button></div>
+  <div class="stack"><button class="btn pri" id="pRes">Resume</button><button class="btn" id="pAch">Achievements &amp; mission</button><button class="btn" id="pNums">Damage numbers</button><button class="btn" id="pSnd">Sound</button><button class="btn" id="pMus">Music</button><button class="btn" id="pQuit">End run</button></div>
 </div></div>
 
 <div id="revive" class="scr dim"><div class="panel">
@@ -3440,7 +3440,7 @@ function chestTap(force){if(mode!=='chest'&&!(G&&G.pick))return;const el=$('ches
  for(const t of CHT)clearTimeout(t);CHT=[];afterModal()}
 function togglePause(){if(MP.on&&G){if(G.menu){G.menu=0;show(null)}else{G.menu=1;crewMenu()}return}
  if(mode==='play'){mode='pause';const rows=[['Max HP',Math.round(S.maxHp)],['Might','+'+Math.round((S.might-1)*100)+'%'],['Armor',S.armor],['Regen',S.recovery.toFixed(1)+'/s'],['Cooldown','−'+Math.round((1-S.cd)*100)+'%'],['Area','+'+Math.round((S.area-1)*100)+'%'],['Duration','+'+Math.round((S.duration-1)*100)+'%'],['Amount','+'+S.amount],['Speed','+'+Math.round((S.speed/120-1)*100)+'%'],['Magnet',Math.round(S.magnet)],['Luck','+'+Math.round((S.luck-1)*100)+'%'],['Growth','+'+Math.round((S.growth-1)*100)+'%']];
-  $('pStats').innerHTML=rows.map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join('');$('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off');$('pSnd').textContent='Sound: '+(SV.snd?'on':'off');show('pause')}
+  $('pStats').innerHTML=rows.map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join('');$('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off');$('pSnd').textContent='Sound: '+(SV.snd?'on':'off');$('pMus').textContent='Music: '+(SV.mus===0?'off':'on');show('pause')}
  else if(mode==='pause'){mode='play';show(null)}}
 function endRun(quit){mode='over';if(MP.hook.endRun)MP.hook.endRun(quit);G.pick=0;G.menu=0;const M=G.map,mi=G.mi,bonus=Math.floor((G.time/60*15+P.lv*2)*S.greed*M.gold*(P.dmul||1)),coins=Math.floor(P.coins),earned=coins+bonus;SV.coins+=earned;SV.kills+=G.kills;const notes=[];
  if(G.time>SV.best[mi]){SV.best[mi]=Math.floor(G.time);notes.push('New best in '+M.name+'!')}
@@ -4230,6 +4230,7 @@ $('chest').onclick=()=>chestTap();
 $('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();kinoInteract()});$('powBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();usePower()});$('pRes').onclick=togglePause;
 $('pNums').onclick=()=>{SV.nums=SV.nums?0:1;save();$('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off')};
 $('pSnd').onclick=()=>{SV.snd=SV.snd?0:1;save();$('pSnd').textContent='Sound: '+(SV.snd?'on':'off')};
+$('pMus').onclick=()=>{SV.mus=SV.mus===0?1:0;save();$('pMus').textContent='Music: '+(SV.mus===0?'off':'on')};
 $('pQuit').onclick=()=>{if(mode==='pause')endRun(true)};
 $('pAch').onclick=()=>{if(mode==='pause')openPach()};$('pachX').onclick=()=>{if(mode==='pause')show('pause')};
 $('oRetry').onclick=startRun;$('evOk').onclick=()=>{mode='shop';show('shop');renderShop()};$('oEvolve').onclick=()=>{G=null;openShop()};$('oMenu').onclick=toTitle;
@@ -4305,7 +4306,6 @@ function play(n,o){o=o||{};const d=SD[n];if(!d)return;const L=sbuf(n),t=o.t||AC.
  s.start(t);vs.push(t+b.duration/rate);if(d.duck)auDuck(d.duck)}
 // warm the common buffers a few at a time so the first shot never hitches
 function auWarm(){const q=Object.keys(SD);const step=()=>{const n=q.shift();if(!n||!AC)return;sbuf(n);setTimeout(step,30)};setTimeout(step,50)}
-function auDuck(){}
 function tone(f,t0,d,type,vol,f2){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(auOut());o.start(t0);o.stop(t0+d+.05)}
 let NOISE=null;function noiseBuf(){if(NOISE)return NOISE;const n=(AC.sampleRate*.3)|0,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2);return NOISE=b}
 function bang(t,vol,cut,len){const s=AC.createBufferSource();s.buffer=noiseBuf();const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(220,t+len);const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(f);f.connect(g);g.connect(auOut());s.start(t);s.stop(t+len+.02);tone(120,t,len*.6,'sine',vol*.7,50)}
@@ -4315,6 +4315,84 @@ function sfx(n,x,y){if(!SV.snd||!AC||AC.state!=='running')return;auInit();const 
  if(A){A[0].forEach((s,i)=>play('note',{pitch:Math.pow(2,s/12),t:t+i*A[1]}));if(n!=='lvl')auDuck(.5,1.2);return}
  if(n==='boom'||n==='boss')auDuck(.45,1.4);
  play(n,{x,y})}
+// ================= music
+// Generative, per map. Each style is a key, a chord loop and a handful of parts (pad, arp,
+// bass, drums, lead). The fight decides how many parts play: a wave break is just pad and
+// a few notes, a crowd brings in bass and drums, a boss or the Reaper adds the lead.
+// The lead's phrases are generated per bar and kept for a few loops, so it has a tune you
+// can hum rather than noodling forever. It all sits well under the sound effects.
+const AEOL=[0,2,3,5,7,8,10],PHRY=[0,1,3,5,7,8,10],PDOM=[0,1,4,5,7,8,10],HMIN=[0,2,3,5,7,8,11],DOR=[0,2,3,5,7,9,10];
+const MUSD={
+ title:{bpm:66,root:50,sc:AEOL,m:4,prog:[0,5,6,4],pad:{w:'sawtooth',lp:700,v:.32},arp:{i:'pluck',o:12,p:[0,2,1,2,3,2,1,2],v:.5},bass:{i:'bass',p:{0:0,4:2},v:.6},lead:{i:'whistle',o:24,dens:.32,at:1,v:.32},verb:.5,swing:.08},
+ hollow:{bpm:82,root:45,sc:AEOL,m:4,prog:[0,3,5,4],pad:{w:'sawtooth',lp:650,v:.28},arp:{i:'pluck',o:12,p:[0,1,2,1,3,1,2,1],v:.5},bass:{i:'bass',p:{0:0,4:2},v:.6},perc:{kick:'x.......',shak:'..x...x.'},lead:{i:'whistle',o:24,dens:.28,v:.3},verb:.38,swing:.14},
+ ember:{bpm:96,root:40,sc:PDOM,m:4,prog:[0,0,1,0],pad:{w:'sawtooth',lp:500,v:.24},arp:{i:'pluck',o:12,p:[0,0,2,0,1,0,2,3],v:.45},bass:{i:'bass',p:{0:0,3:0,6:0},v:.6},perc:{tom:'x..x..x.',shak:'.x.x.x.x'},lead:{i:'reed',o:12,dens:.34,v:.24},verb:.3,swing:0},
+ reef:{bpm:62,root:49,sc:AEOL,m:4,prog:[0,5,2,6],pad:{w:'triangle',lp:1500,v:.36},arp:{i:'bell',o:12,p:[0,2,3,4,3,2,1,2],v:.32},bass:{i:'sub',p:{0:0},v:.7},perc:{kick:'x.......',shak:'....x...'},lead:{i:'glass',o:24,dens:.2,v:.22},verb:.7,swing:0},
+ kino:{bpm:112,root:45,sc:HMIN,m:3,prog:[0,3,4,0],pad:{w:'triangle',lp:2200,v:.18},arp:{i:'mbox',o:24,p:[0,2,1,2,3,2],v:.36},bass:{i:'bass',p:{0:0},v:.55},perc:{rim:'..x.x.'},lead:{i:'celesta',o:24,dens:.3,v:.3},verb:.55,swing:0},
+ mine:{bpm:74,root:38,sc:PHRY,m:4,prog:[0,0,6,1],pad:{w:'sawtooth',lp:420,v:.34},arp:{i:'pluck',o:12,p:[0,-1,-1,2,-1,1,-1,-1],v:.5},bass:{i:'sub',p:{0:0,5:0},v:.7},perc:{kick:'x...x...',clank:'..x....x',shak:'......x.'},lead:{i:'reed',o:12,dens:.2,v:.2},verb:.6,swing:.06},
+ city:{bpm:92,root:48,sc:DOR,m:4,prog:[0,3,6,4],sev:1,pad:{w:'triangle',lp:1400,v:.22},arp:{i:'keys',o:12,p:[-1,0,-1,2,-1,1,-1,3],v:.36},bass:{i:'bass',p:{0:0,2:1,4:2,6:3},v:.7},perc:{brush:'..x...x.',shak:'x.xxx.xx'},lead:{i:'trumpet',o:12,dens:.3,v:.22},verb:.4,swing:.33},
+};
+const MDRUM={
+ kick:{v:.5,dur:.35,gen:(d,sr)=>{let ph=0;for(let i=0;i<d.length;i++){const t=i/sr;ph+=TWO_PI*(46+80*aE(t,.03))/sr;d[i]=Math.sin(ph)*aE(t,.16)}}},
+ shak:{v:.12,dur:.09,gen:(d,sr,N)=>{const f=aSVF();for(let i=0;i<d.length;i++){const t=i/sr;d[i]=f(N(),7000,.8).hi*Math.min(1,t/.006)*aE(t,.03)}}},
+ rim:{v:.16,dur:.08,gen:(d,sr,N)=>{const f=aSVF();for(let i=0;i<d.length;i++){const t=i/sr;d[i]=f(N(),1800,.5).bd*aE(t,.012)+Math.sin(TWO_PI*820*t)*aE(t,.015)*.6}}},
+ tom:{v:.42,dur:.45,gen:(d,sr,N)=>{const f=aSVF();let ph=0;for(let i=0;i<d.length;i++){const t=i/sr;ph+=TWO_PI*(92+60*aE(t,.05))/sr;d[i]=Math.sin(ph)*aE(t,.22)+f(N(),900).lo*aE(t,.03)*.5}}},
+ clank:{v:.16,dur:.6,gen:(d,sr,N)=>{const F=[560,1213,1877,2690];for(let i=0;i<d.length;i++){const t=i/sr;let v=0;F.forEach((f,k)=>v+=Math.sin(TWO_PI*f*t)*aE(t,.28/(k+1)));d[i]=v*.4+(i<sr*.002?N():0)}}},
+ brush:{v:.14,dur:.22,gen:(d,sr,N)=>{const f=aSVF();for(let i=0;i<d.length;i++){const t=i/sr;d[i]=f(N(),3200,1.2).bd*Math.min(1,t/.012)*aE(t,.08)}}},
+};
+const MU={st:'',next:'',step:0,nt:0,I:1,fade:0,ph:{},ld:9,cyc:0,ic:0,bar:-1};
+const mFreq=m=>440*Math.pow(2,(m-69)/12);
+function mBuf(key,dur,gen){return AU.buf[key]||(AU.buf[key]=[aRender(dur,7+key.length,gen)])}
+function mLayers(){if(AU.L)return;AU.L={};for(const k of['pad','arp','bass','perc','lead']){const g=AC.createGain();g.gain.value=0;g.connect(AU.musIn);AU.L[k]=g}
+ AU.musSend=AC.createGain();AU.musSend.gain.value=.4;AU.mus.connect(AU.musSend);AU.musSend.connect(AU.send)}
+// sampled voices, rendered per pitch the first time they're needed
+function mNote(inst,m,t,v,layer){let b;const f=mFreq(m);
+ if(inst==='pluck')b=mBuf('pl'+m,1.8,aPluck(f,.996,5));else if(inst==='bass')b=mBuf('ba'+m,1.5,aPluck(f,.994,3));else if(inst==='bell')b=mBuf('be'+m,2.2,aBell(f,2.2,.7));
+ else if(inst==='mbox'||inst==='celesta')b=mBuf('mb'+m,1.2,aBell(f,1.2,1.3));else if(inst==='keys')b=mBuf('ke'+m,1.6,aBell(f,1.6,.45));
+ if(b){const s=AC.createBufferSource();s.buffer=b[0];const g=AC.createGain();g.gain.value=v;s.connect(g);g.connect(AU.L[layer]);s.start(t);return}
+ // live voices: a sine sub, and the leads, which want vibrato and a slide into the note
+ const o=AC.createOscillator(),g=AC.createGain(),len=60/MUSD[MU.st].bpm*(inst==='sub'?1.2:.9);let src=o;
+ o.type=inst==='sub'?'sine':inst==='whistle'||inst==='glass'?'sine':inst==='reed'?'sawtooth':'square';o.frequency.setValueAtTime(f*(inst==='whistle'?.97:1),t);o.frequency.linearRampToValueAtTime(f,t+.05);
+ if(inst==='reed'||inst==='trumpet'){const lp=AC.createBiquadFilter();lp.type=inst==='trumpet'?'bandpass':'lowpass';lp.frequency.value=inst==='trumpet'?1100:1300;lp.Q.value=inst==='trumpet'?1.6:.7;o.connect(lp);src=lp}
+ if(inst!=='sub'){const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.4;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.007,t+.25);lfo.connect(lg);lg.connect(o.frequency);lfo.start(t);lfo.stop(t+len+.5)}
+ const at=inst==='glass'?.12:.04,rel=inst==='glass'?.9:inst==='sub'?.2:.25;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.setValueAtTime(v,t+len);g.gain.linearRampToValueAtTime(0,t+len+rel);
+ src.connect(g);g.connect(AU.L[layer]);o.start(t);o.stop(t+len+rel+.05)}
+function mPad(S,tones,t,dur){const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=S.pad.lp;const g=AC.createGain();const v=S.pad.v/tones.length;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.6,dur*.4));g.gain.setValueAtTime(v,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+1);lp.connect(g);g.connect(AU.L.pad);
+ for(const m of tones)for(const dt of[-6,6]){const o=AC.createOscillator();o.type=S.pad.w;o.frequency.value=mFreq(m);o.detune.value=dt;o.connect(lp);o.start(t);o.stop(t+dur+1.1)}}
+function mDeg(S,d){return S.sc[((d%7)+7)%7]+12*Math.floor(d/7)}
+function mChord(S,bar){const d=S.prog[bar%S.prog.length],t=[0,2,4,S.sev?6:7].map(k=>mDeg(S,d+k));return{d,t}}
+// one bar of melody: a gentle walk over the scale that lands on chord tones on the beat
+function mPhrase(S,bar){const key=(bar%(S.prog.length*2))+'',cyc=Math.floor(bar/(S.prog.length*4));if(MU.cyc!==cyc){MU.cyc=cyc;MU.ph={}}if(MU.ph[key])return MU.ph[key];
+ const n=S.m*2,out=[],ch=mChord(S,bar).d;let d=MU.ld;for(let k=0;k<n;k++){const strong=k%2===0,p=S.lead.dens*(k===0?1.6:strong?1.1:.7);if(Math.random()>p){out.push(null);continue}
+  if(strong){const c=[ch,ch+2,ch+4,ch+7,ch-3,ch+9].filter(x=>x>=4&&x<=14);d=c.reduce((a,b)=>Math.abs(b-d)<Math.abs(a-d)?b:a,c[0])}else d+=Math.random()<.5?1:-1;d=clamp(d,3,15);out.push(d)}
+ MU.ld=d;return MU.ph[key]=out}
+function mStep(S,step,t){const n=S.m*2,bar=Math.floor(step/n),k=step%n,I=MU.I,ch=mChord(S,bar),R0=S.root,sd=60/S.bpm/2;
+ if(k===0){if(bar!==MU.bar){MU.bar=bar}mPad(S,ch.t.slice(0,3).map(x=>R0+12+x),t,sd*n)}
+ if(S.arp){const i=S.arp.p[k%S.arp.p.length];if(i>=0&&(I>=1||k%4===0)){const tn=ch.t[i%4]+(i>=4?12:0);mNote(S.arp.i,R0+S.arp.o+tn,t,S.arp.v*(k===0?1:.8)*(.85+Math.random()*.3),'arp')}}
+ if(S.bass&&I>=1){const i=S.bass.p[k];if(i!==undefined)mNote(S.bass.i,R0-12+ch.t[i%4]%12,t,S.bass.v,'bass')}
+ if(S.perc&&I>=2)for(const dk in S.perc){if(S.perc[dk][k]==='x'){const D=MDRUM[dk],b=mBuf('dr'+dk,D.dur,D.gen),s=AC.createBufferSource();s.buffer=b[0];s.playbackRate.value=1+(Math.random()-.5)*.04;const g=AC.createGain();g.gain.value=D.v*(.8+Math.random()*.3);s.connect(g);g.connect(AU.L.perc);s.start(t)}}
+ if(S.lead&&I>=(S.lead.at||2)){const ph=mPhrase(S,bar),d=ph[k];if(d!==null&&d!==undefined)mNote(S.lead.i,R0+S.lead.o-12+mDeg(S,d),t,S.lead.v*(I>=3?1.1:1),'lead')}}
+// what should be playing, and how hard
+function musWant(){if(mode==='over')return['',0];if(!G||mode==='title'||mode==='maps'||mode==='shop'||mode==='bounty'||mode==='coop'||mode==='welcome'||mode==='evo')return['title',1];
+ const id=G.map&&G.map.id,st=MUSD[id]?id:'hollow';if(mode==='intro')return[st,0];
+ MU.ic-=1/60;if(MU.ic<=0){MU.ic=.5;let n=0;for(const e of G.enemies)if(!e.dead&&!e.pod&&Math.abs(e.x-P.x)<VW*.6&&Math.abs(e.y-P.y)<VH*.6)n++;
+  const big=(G.boss&&!G.boss.dead)||G.reap||G.mar||G.enemies.some(e=>!e.dead&&e.type==='reaper');MU.want=big||n>70?3:n>22?2:G.wave&&G.wave.brk>0?0:1}
+ return[st,MU.want===undefined?1:MU.want]}
+const LAYI={pad:[1,1,1,1],arp:[.7,1,1,1],bass:[0,1,1,1],perc:[0,0,1,1],lead:[0,1,1,1.1]};
+function musTick(){if(!AU.ok||!AC||AC.state!=='running')return;mLayers();const now=AC.currentTime,on=SV.snd&&SV.mus!==0;
+ const [want,I]=musWant(),target=on&&want?(want==='title'?.15:mode==='pause'?.08:.115):0;AU.mus.gain.setTargetAtTime(target*(AU.dk||1),now,mode==='over'?.8:.25);
+ AU.musLP.frequency.setTargetAtTime(mode==='pause'?650:mode==='lvl'||mode==='chest'?2600:18000,now,.15);
+ if(!want){if(MU.st&&!MU.fade){MU.fade=now+1.5;MU.next=''}}
+ else if(want!==MU.st&&MU.next!==want){MU.next=want;MU.fade=MU.st?now+1.2:now}
+ if(MU.fade&&now>=MU.fade){MU.st=MU.next;MU.fade=0;MU.step=0;MU.ph={};MU.nt=now+.08;MU.bar=-1}
+ const fading=MU.fade>0;
+ // intensity changes land on the next bar, so parts enter on the one
+ if(MU.st){const S=MUSD[MU.st],n=S.m*2;if(MU.step%n===0)MU.I=I;
+  for(const k in AU.L){const has=k==='pad'||S[k],v=fading?0:has?LAYI[k][MU.I]:0;AU.L[k].gain.setTargetAtTime(v,now,fading?.4:1.2)}
+  AU.musSend.gain.setTargetAtTime(S.verb,now,.5);
+  if(!fading){if(MU.nt<now-.3)MU.nt=now+.05;const sd=60/S.bpm/2;while(MU.nt<now+.18){const k=MU.step%n;mStep(S,MU.step,MU.nt+(k%2?S.swing*sd:0));MU.step++;MU.nt+=sd}}}}
+// big moments push the music down for a beat
+function auDuck(depth,dur){if(!AU.ok)return;AU.dk=1-depth;clearTimeout(AU.dkT);AU.dkT=setTimeout(()=>{AU.dk=1},(dur||1)*1000)}
 
 // ================= co-op support (used only when a party is riding)
 // A compact strip of the party: portrait, name, health, and who is down.
@@ -4335,13 +4413,13 @@ function drawCrewHUD(c,top){const crew=G.players;let y=top+58;
 // menu instead and the party keeps riding behind it.
 function crewMenu(){const rows=[['Riders',G.players.filter(p=>!p.gone).length],['Lobby',MP.code||'-'],['Survived',fmtT(G.time)],['Level',P.lv],['Kills',G.kills]];
  $('pStats').innerHTML=rows.map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join('');
- $('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off');$('pSnd').textContent='Sound: '+(SV.snd?'on':'off');
+ $('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off');$('pSnd').textContent='Sound: '+(SV.snd?'on':'off');$('pMus').textContent='Music: '+(SV.mus===0?'off':'on');
  $('pRes').textContent='Back to the fight';$('pQuit').textContent=MP.host?'End the run':'Leave the posse';
  show('pause')}
 // ================= loop
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;TT+=dt;applyZoom();
- try{if(THQ.length&&!G&&mode!=='play')makeThumb(THQ.shift());if(mode==='play'){if(mpGuest()&&MP.hook.gTick)MP.hook.gTick(dt);else update(ruleOn('speed')?dt*1.3:dt)}else if(mode==='title'||mode==='maps'||mode==='shop'||mode==='evo'||mode==='coop'||mode==='bounty'||mode==='welcome')updAttract(dt);render();if(mode==='intro')drawIntro(dt);if(mode==='shop')drawPreview();if(mode==='evo')drawEvo(dt);if(mode==='revive')tickRevive(dt);if(mode==='pause'&&G&&G.me&&G.me.rt)G.me.rt.pauseT+=dt}catch(err){console.error(err)}
+ try{musTick();if(THQ.length&&!G&&mode!=='play')makeThumb(THQ.shift());if(mode==='play'){if(mpGuest()&&MP.hook.gTick)MP.hook.gTick(dt);else update(ruleOn('speed')?dt*1.3:dt)}else if(mode==='title'||mode==='maps'||mode==='shop'||mode==='evo'||mode==='coop'||mode==='bounty'||mode==='welcome')updAttract(dt);render();if(mode==='intro')drawIntro(dt);if(mode==='shop')drawPreview();if(mode==='evo')drawEvo(dt);if(mode==='revive')tickRevive(dt);if(mode==='pause'&&G&&G.me&&G.me.rt)G.me.rt.pauseT+=dt}catch(err){console.error(err)}
  requestAnimationFrame(frame)}
 {const c=mk(240,240),g=c.getContext('2d'),r=rng(77);g.fillStyle='#000';g.fillRect(0,0,240,240);g.globalCompositeOperation='destination-out';for(let i=0;i<900;i++){g.globalAlpha=.25+r()*.75;const s=r()<.9?r()*1.8+.4:r()*3+1.5;g.beginPath();g.arc(r()*240,r()*240,s,0,TAU);g.fill()}g.globalAlpha=.5;g.lineWidth=.8;g.strokeStyle='#000';for(let i=0;i<18;i++){const x=r()*240,y=r()*240,a=r()*TAU,l=6+r()*22;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}document.documentElement.style.setProperty('--grit',`url(${c.toDataURL()})`)}
 resize();backfill();toTitle();cloudInit();if(GIFT)$('tNote').textContent='+'+GIFT+' coins · a gift for your speedrun';requestAnimationFrame(frame);

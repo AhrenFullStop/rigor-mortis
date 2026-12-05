@@ -4379,7 +4379,7 @@ function musWant(){if(mode==='over')return['',0];if(!G||mode==='title'||mode==='
   const big=(G.boss&&!G.boss.dead)||G.reap||G.mar||G.enemies.some(e=>!e.dead&&e.type==='reaper');MU.want=big||n>70?3:n>22?2:G.wave&&G.wave.brk>0?0:1}
  return[st,MU.want===undefined?1:MU.want]}
 const LAYI={pad:[1,1,1,1],arp:[.7,1,1,1],bass:[0,1,1,1],perc:[0,0,1,1],lead:[0,1,1,1.1]};
-function musTick(){if(!AU.ok||!AC||AC.state!=='running')return;mLayers();const now=AC.currentTime,on=SV.snd&&SV.mus!==0;
+function musTick(){if(!AU.ok||!AC||AC.state!=='running')return;mLayers();ambTick();const now=AC.currentTime,on=SV.snd&&SV.mus!==0;
  const [want,I]=musWant(),target=on&&want?(want==='title'?.15:mode==='pause'?.08:.115):0;AU.mus.gain.setTargetAtTime(target*(AU.dk||1),now,mode==='over'?.8:.25);
  AU.musLP.frequency.setTargetAtTime(mode==='pause'?650:mode==='lvl'||mode==='chest'?2600:18000,now,.15);
  if(!want){if(MU.st&&!MU.fade){MU.fade=now+1.5;MU.next=''}}
@@ -4391,6 +4391,39 @@ function musTick(){if(!AU.ok||!AC||AC.state!=='running')return;mLayers();const n
   for(const k in AU.L){const has=k==='pad'||S[k],v=fading?0:has?LAYI[k][MU.I]:0;AU.L[k].gain.setTargetAtTime(v,now,fading?.4:1.2)}
   AU.musSend.gain.setTargetAtTime(S.verb,now,.5);
   if(!fading){if(MU.nt<now-.3)MU.nt=now+.05;const sd=60/S.bpm/2;while(MU.nt<now+.18){const k=MU.step%n;mStep(S,MU.step,MU.nt+(k%2?S.swing*sd:0));MU.step++;MU.nt+=sd}}}}
+// ================= ambience: a quiet bed of air for each place, and the odd sound in it
+const AMBD={
+ hollow:{f:'lowpass',fc:420,v:.5,sway:.4,hum:0,ev:{chirp:.55,owl:.03}},
+ ember:{f:'bandpass',fc:320,v:.55,sway:.5,hum:0,ev:{crackle:2.4}},
+ reef:{f:'lowpass',fc:200,v:.45,sway:.3,hum:0,ev:{bubble:1.1}},
+ kino:{f:'lowpass',fc:180,v:.35,sway:.2,hum:50,ev:{creak:.07}},
+ mine:{f:'lowpass',fc:230,v:.5,sway:.3,hum:0,ev:{drip:.45}},
+ city:{f:'lowpass',fc:650,v:.32,sway:.35,hum:0,ev:{siren:.012,horn:.02}},
+};
+const AEV={
+ chirp:{v:.05,dur:.3,gen:(d,sr)=>{for(let i=0;i<d.length;i++){const t=i/sr,p=t%.075;d[i]=t<.22?Math.sin(TWO_PI*4400*t)*Math.sin(Math.PI*p/.075)*(p<.05?1:0):0}}},
+ owl:{v:.07,dur:1.2,verb:.6,gen:(d,sr)=>{for(let i=0;i<d.length;i++){const t=i/sr;const a=t<.3?Math.sin(Math.PI*t/.3):t>.45&&t<1.05?Math.sin(Math.PI*(t-.45)/.6)*.8:0;d[i]=Math.sin(TWO_PI*(t<.4?380:330)*t)*a}}},
+ crackle:{v:.06,dur:.06,gen:(d,sr,N)=>{const f=aSVF();for(let i=0;i<d.length;i++){const t=i/sr;d[i]=f(N(),2500,.6).hi*aE(t,.004)+f(N(),600,.6).lo*aE(t,.015)*.5}}},
+ bubble:{v:.05,dur:.12,verb:.4,gen:(d,sr)=>{let ph=0;for(let i=0;i<d.length;i++){const t=i/sr;ph+=TWO_PI*(320+900*t/.12)/sr;d[i]=Math.sin(ph)*Math.sin(Math.PI*t/.12)}}},
+ creak:{v:.07,dur:1.4,verb:.5,gen:(d,sr,N)=>{const f=aSVF();let ph=0;for(let i=0;i<d.length;i++){const t=i/sr;ph+=TWO_PI*(70+25*Math.sin(t*3))/sr;const s=Math.sin(Math.PI*t/1.4);d[i]=f(((ph/TWO_PI)%1)*2-1+N()*.2,600+300*Math.sin(t*5),2).bd*s}}},
+ drip:{v:.07,dur:.25,verb:.8,gen:(d,sr)=>{let ph=0;for(let i=0;i<d.length;i++){const t=i/sr;ph+=TWO_PI*(1500-900*Math.min(1,t/.03))/sr;d[i]=Math.sin(ph)*aE(t,.05)}}},
+ siren:{v:.04,dur:3,verb:.5,gen:(d,sr)=>{let ph=0;for(let i=0;i<d.length;i++){const t=i/sr;ph+=TWO_PI*(700+180*Math.sin(t*2.6))/sr;d[i]=(Math.sin(ph)+.3*Math.sin(ph*2))*Math.sin(Math.PI*t/3)}}},
+ horn:{v:.04,dur:.7,verb:.5,gen:(d,sr)=>{for(let i=0;i<d.length;i++){const t=i/sr;d[i]=((((t*311)%1)*2-1)*.6+(((t*392)%1)*2-1)*.4)*Math.min(1,t/.03)*(t<.55?1:aE(t-.55,.04))*.6}}},
+};
+const AMB={id:'',src:null,g:null,hum:null,et:0};
+function ambStop(){if(!AMB.g)return;const t=AC.currentTime;AMB.g.gain.setTargetAtTime(0,t,.5);const s=AMB.src,h=AMB.hum;setTimeout(()=>{try{s.stop();if(h)h.stop()}catch(e){}},2500);AMB.src=AMB.g=AMB.hum=null}
+function ambStart(id){const D=AMBD[id];if(!D)return;const t=AC.currentTime,sr=AC.sampleRate,n=sr*4,b=AC.createBuffer(1,n,sr),d=b.getChannelData(0);let br=0;for(let i=0;i<n;i++){br=(br+.02*(Math.random()*2-1))*.998;d[i]=br*3+(Math.random()*2-1)*.12}
+ const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter();f.type=D.f;f.frequency.value=D.fc;f.Q.value=D.f==='bandpass'?.6:.5;const g=AC.createGain();g.gain.value=0;g.gain.setTargetAtTime(D.v,t,1.2);const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=75;s.connect(hp);hp.connect(f);f.connect(g);g.connect(AU.amb);s.start(t);
+ if(D.hum){const o=AC.createOscillator(),hg=AC.createGain();o.frequency.value=D.hum;hg.gain.value=.05;o.connect(hg);hg.connect(g);o.start(t);AMB.hum=o}
+ AMB.src=s;AMB.g=g;AMB.f=f;AMB.D=D}
+function ambTick(){const id=G&&inRunNow()&&mode!=='over'?(G.map&&AMBD[G.map.id]?G.map.id:''):'',on=SV.snd&&id,now=AC.currentTime;
+ AU.amb.gain.setTargetAtTime(on?(mode==='pause'?.04:.09):0,now,.4);
+ if(id!==AMB.id){ambStop();AMB.id=id;if(id)ambStart(id)}
+ if(!AMB.g||!on||mode!=='play')return;const D=AMB.D;
+ // the air moves: the filter and level drift slowly
+ if(now>AMB.et){AMB.et=now+rr(1.5,3.5);AMB.f.frequency.setTargetAtTime(D.fc*(1+rr(-D.sway,D.sway)),now,1.2);AMB.g.gain.setTargetAtTime(D.v*(1+rr(-D.sway,D.sway)*.6),now,1.5)}
+ for(const k in D.ev)if(Math.random()<D.ev[k]/60){const E=AEV[k],b=mBuf('am'+k,E.dur,E.gen),s=AC.createBufferSource();s.buffer=b[0];s.playbackRate.value=rr(.85,1.15);const g=AC.createGain();g.gain.value=E.v*rr(.5,1);let out=g;s.connect(g);
+  if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=rr(-.8,.8);g.connect(p);out=p}out.connect(AU.amb);if(E.verb){const sg=AC.createGain();sg.gain.value=E.verb;out.connect(sg);sg.connect(AU.send)}s.start(now)}}
 // big moments push the music down for a beat
 function auDuck(depth,dur){if(!AU.ok)return;AU.dk=1-depth;clearTimeout(AU.dkT);AU.dkT=setTimeout(()=>{AU.dk=1},(dur||1)*1000)}
 

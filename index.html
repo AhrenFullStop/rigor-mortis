@@ -135,8 +135,20 @@ h3{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)
 .mc.done{background:#13201a;border-color:rgba(120,255,170,.35)}.mc.done span{opacity:1}
 .evtext{font-size:16px;line-height:1.45;min-height:48px}.evtext small{color:var(--dim);font-size:13px}
 /* hud */
-#actBtn{position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(112px + var(--sb));display:none;align-items:center;gap:6px;z-index:4;padding:12px 16px;border-radius:14px;border:1.5px solid rgba(255,211,107,.7);background:rgba(20,14,10,.85);color:#ffe08a;font:inherit;font-weight:900;font-size:14px;box-shadow:0 0 20px rgba(255,200,80,.25);cursor:pointer;touch-action:none;max-width:60vw}
-#actBtn.poor{border-color:rgba(255,100,90,.6);color:#ff9a8a;box-shadow:none}
+#actBtn{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(22px + var(--sb));display:none;flex-direction:row-reverse;align-items:center;gap:10px;z-index:4;padding:0;border:0;background:none;font:inherit;color:#ffe08a;cursor:pointer;touch-action:none;max-width:calc(100vw - 130px);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#actBtn::after{content:'';position:absolute;inset:-14px -14px -14px -10px}
+#actBtn .ai{flex:none;width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:31px;font-style:normal;line-height:1;background:radial-gradient(circle,rgba(70,50,16,.9) 50%,rgba(24,16,8,.75));border:2.5px solid rgba(255,211,107,.9);box-shadow:0 0 22px rgba(255,200,80,.35),0 6px 24px rgba(0,0,0,.5);animation:actPulse 1.6s ease-in-out infinite;transition:transform .08s}
+#actBtn .at{display:flex;flex-direction:column;align-items:flex-end;text-align:right;padding:8px 12px;border-radius:12px;background:rgba(14,10,8,.84);border:1px solid rgba(255,211,107,.35);line-height:1.2;min-width:0;max-width:100%;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+#actBtn .at b{font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#actBtn .at small{font-size:11px;font-weight:800;color:rgba(255,236,200,.7);white-space:nowrap}
+#actBtn .at small:empty{display:none}
+#actBtn:active .ai{transform:scale(.9)}
+#actBtn.pop{animation:actIn .2s ease-out}
+#actBtn.poor .ai{border-color:rgba(255,100,90,.75);box-shadow:0 6px 24px rgba(0,0,0,.5);animation:none;filter:saturate(.5)}
+#actBtn.poor .at{border-color:rgba(255,100,90,.45)}#actBtn.poor .at small{color:#ff9a8a}
+#actBtn.hint{color:#e8dccb}#actBtn.hint .ai{border-color:rgba(255,255,255,.3);background:radial-gradient(circle,rgba(40,36,34,.85) 50%,rgba(14,12,10,.7));box-shadow:0 6px 24px rgba(0,0,0,.5);animation:none;font-size:26px}#actBtn.hint .at{border-color:rgba(255,255,255,.15)}
+@keyframes actIn{from{transform:translateY(12px) scale(.85);opacity:0}}
+@keyframes actPulse{50%{box-shadow:0 0 34px rgba(255,200,80,.65),0 6px 24px rgba(0,0,0,.5)}}
 #powBtn{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(22px + var(--sb));width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.25);color:#fff;font:inherit;display:none;align-items:center;justify-content:center;z-index:4;cursor:pointer;touch-action:none;background:radial-gradient(circle,rgba(20,24,28,.6) 55%,rgba(0,0,0,.35));box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #powBtn span{font-size:32px;line-height:1;position:relative;z-index:1}
 #powBtn b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;z-index:2;text-shadow:0 1px 6px #000}
@@ -567,7 +579,7 @@ h2.ser{font-size:18px}
 <button id="pauseBtn" aria-label="Pause">II</button>
 <button id="micBtn" class="off" aria-label="Join voice chat">🎤</button>
 <div id="voiceHud"></div>
-<button id="actBtn"></button>
+<button id="actBtn" aria-label="Interact"><i class="ai"></i><span class="at"><b></b><small></small></span></button><div id="safeB" style="position:fixed;left:0;bottom:0;width:0;height:var(--sb);visibility:hidden;pointer-events:none"></div>
 <button id="powBtn" aria-label="Use power"><span id="powGl"></span><b id="powCd"></b></button>
 <div id="banner"></div>
 <div id="achT"><i class="ab"></i><div class="at"><small></small><b></b><em></em></div></div>
@@ -967,9 +979,9 @@ function stageOf(tr){let s=0;for(let i=0;i<STAGES.length;i++)if(tr>=STAGES[i].ne
 
 // ================= canvas
 const cv=$('c'),ctx=cv.getContext('2d');
-let BASEZOOM=1,CCMAX=26,W=1,H=1,DPR=1,ZOOM=1,VW=1,VH=1,BS=1,SAFE_T=0;
+let BASEZOOM=1,CCMAX=26,W=1,H=1,DPR=1,ZOOM=1,VW=1,VH=1,BS=1,SAFE_T=0,SAFE_B=0;
 const DC=new Map(),CC=new Map();
-function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';BASEZOOM=clamp(Math.min(W,H)/470,.7,1.8);ZOOM=BASEZOOM;VW=W/ZOOM;VH=H/ZOOM;const nb=clamp(Math.round(BASEZOOM*DPR*4)/4,1,1.5);if(nb!==BS){BS=nb;CC.clear()}SAFE_T=$('safe').getBoundingClientRect().height||0;const p=$('pv');PVK=''}
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';BASEZOOM=clamp(Math.min(W,H)/470,.7,1.8);ZOOM=BASEZOOM;VW=W/ZOOM;VH=H/ZOOM;const nb=clamp(Math.round(BASEZOOM*DPR*4)/4,1,1.5);if(nb!==BS){BS=nb;CC.clear()}SAFE_T=$('safe').getBoundingClientRect().height||0;{const sb=$('safeB');SAFE_B=sb?sb.getBoundingClientRect().height||0:0}const p=$('pv');PVK=''}
 addEventListener('resize',resize);
 
 // ================= asset generation
@@ -2021,8 +2033,15 @@ function updCity(dt){const ct=G.city,K=FM,k=G.kino;k.flowT-=dt;if(k.flowT<=0){k.
  for(const s of ct.skids)s[4]-=dt;if(ct.skids.length&&ct.skids[0][4]<=0)ct.skids=ct.skids.filter(s=>s[4]>0);
  for(const pl of crew)cityAct(cs,pl.drv,pl);actLabel();cityP2(dt)}
 // the on-screen interact button follows the local rider's prompt
-function actLabel(){const a=G.me.act,lbl=a?a.label:'',btn=$('actBtn');if(lbl!==G.lastLbl){G.lastLbl=lbl;btn.style.display=lbl?'flex':'none';btn.textContent=lbl;btn.classList.remove('poor')}
- if(a&&a.poor)btn.classList.add('poor')}
+// The interact button lives under the right thumb, mirroring the power button: a big round
+// icon you can't miss, and a card beside it that says what it does and what it costs.
+const ACTIC={door:'🚪',box:'🎲',switch:'⚡',link:'📡',tele:'🌀',hint:'🔒',pickup:'🤝',in:'🚗',out:'⏏',rob:'💰',phone:'📞',lift:'⬇'};
+function actLabel(){const a=G.me.act,lbl=a?a.label:'',btn=$('actBtn');
+ if(lbl!==G.lastLbl){const was=G.lastLbl,ty=a?a.t:'';G.lastLbl=lbl;btn.style.display=lbl?'flex':'none';
+  if(lbl){const k=lbl.indexOf(' · '),main=k>0?lbl.slice(0,k):lbl,det=k>0?lbl.slice(k+3):'';btn.querySelector('.ai').textContent=ACTIC[ty]||'✋';btn.querySelector('b').textContent=main;btn.querySelector('small').textContent=det;
+   btn.classList.toggle('hint',ty==='hint');if(!was||ty!==G.lastAT){btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop')}G.lastAT=ty}
+  btn.classList.remove('poor')}
+ if(a&&a.poor&&!btn.classList.contains('poor')){btn.classList.add('poor');const sm=btn.querySelector('small');if(a.cost&&sm.textContent.indexOf('need')<0)sm.textContent=a.cost+' gold · you have '+Math.floor(G.me.coins)}}
 function cityInteract(){const ct=G.city,a=P.act;if(!a)return;if(a.t==='pickup'){const o=G.players.find(x=>x.down&&!x.gone&&Math.hypot(x.x-P.x,x.y-P.y)<48);if(o)o.revT=Math.max(o.revT,REVIVE_HOLD*.5);return}if(cityInteract2())return;
  if(a.t==='out'){const c=P.drv;if(c){c.vx*=.4;c.vy*=.4;carExit(c);sfx('pop')}return}
  if(a.t==='in'){const c=a.c;if(G.players.some(x=>x.drv===c))return;P.drv=c;c.ai=null;if(!c.stolen){c.stolen=1;cityCrime(c.kind==='police'||c.kind==='swat'?1.2:.35)}P.x=c.x;P.y=c.y;sfx('zap');if(!ct.first){ct.first=1;banner(CARK[c.kind].name,'Steer with the stick. Drive through them.')}}}
@@ -2218,7 +2237,7 @@ function miniBg(){const K=FM;if(!G.map.fixed||!K)return null;if(G.map.city)retur
  const sn=G.map.cave?G.mine.seen:null,col=G.map.cave?'#5a4630':'#4a3a40';g.fillStyle=col;
  for(let y=0;y<K.R;y++)for(let x=0;x<K.C;x++){const i=y*K.C+x;if(k.walk[i]&&(!sn||sn[i]))g.fillRect(x*2,y*2,2,2)}
  MINI.k=key;return MINI.c=c}
-function drawMini(c){const K=FM,R0=48,cx=W-R0-12,cy=H-R0-30,sc=.05,city=G.map.city,ct=G.city,st=city?cityStars():0,fl=Math.sin(TT*10)>0;
+function drawMini(c){const K=FM,R0=48,cx=W-R0-14,cy=H-R0-112-SAFE_B,sc=.05,city=G.map.city,ct=G.city,st=city?cityStars():0,fl=Math.sin(TT*10)>0;
  c.save();c.beginPath();c.arc(cx,cy,R0,0,TAU);c.fillStyle='rgba(0,0,0,.6)';c.fill();c.clip();
  const bg=miniBg();if(bg){c.globalAlpha=.9;c.drawImage(bg,cx-P.x*sc,cy-P.y*sc,K.C*K.T*sc,K.R*K.T*sc);c.globalAlpha=1}
  else{c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=1;const gs=200*sc,ox=((-P.x*sc)%gs+gs)%gs,oy=((-P.y*sc)%gs+gs)%gs;c.beginPath();for(let x=cx-R0+ox;x<cx+R0;x+=gs){c.moveTo(x,cy-R0);c.lineTo(x,cy+R0)}for(let y=cy-R0+oy;y<cy+R0;y+=gs){c.moveTo(cx-R0,y);c.lineTo(cx+R0,y)}c.stroke()}
@@ -4286,7 +4305,7 @@ $('shClose').onclick=()=>{SHEET=null;renderShop()};$('rRoster').onclick=()=>{SHE
 $('stage').onclick=$('statC').onclick=()=>{if(!SV.chars[LOOK].own)return;SHEET='st';sfx('pop');renderShop()};
 $('lReroll').onclick=()=>{if(P.rerolls>0){P.rerolls--;if(P.rt){P.rt.rrLv++;P.rt.rrTot=(P.rt.rrTot||0)+1}openLevelUp()}};$('lSkip').onclick=()=>{if(mode!=='lvl')return;clearTimeout(LVTO);P.pending--;afterModal()};
 $('chest').onclick=()=>chestTap();
-$('tUpd').onclick=verUpdate;$('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();kinoInteract()});$('powBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();usePower()});$('pRes').onclick=togglePause;
+$('tUpd').onclick=verUpdate;$('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}kinoInteract()});$('powBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();usePower()});$('pRes').onclick=togglePause;
 $('pNums').onclick=()=>{SV.nums=SV.nums?0:1;save();$('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off')};
 $('pSnd').onclick=()=>{SV.snd=SV.snd?0:1;save();$('pSnd').textContent='Sound: '+(SV.snd?'on':'off')};
 $('pMus').onclick=()=>{SV.mus=SV.mus===0?1:0;save();$('pMus').textContent='Music: '+(SV.mus===0?'off':'on')};

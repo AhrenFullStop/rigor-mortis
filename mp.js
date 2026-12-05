@@ -546,8 +546,8 @@ function hostStart() {
   const roster = NET.players.map(p => {
     const ld = NET.loads[p.pid] || {};
     return {
-      pid: p.pid, name: p.name, char: ld.char || p.char || 'gunslinger', power: ld.power || 'fan',
-      baseS: ld.baseS || null, wpn: ld.wpn || null, start: ld.start || null, mast: ld.mast || {},
+      pid: p.pid, name: p.name, char: ld.char || (p.pid === NET.pid ? SV.char : p.char) || 'gunslinger', power: ld.power || (p.pid === NET.pid ? SV.power : 'fan'),
+      baseS: ld.baseS || (p.pid === NET.pid && typeof baseStats === 'function' ? baseStats() : null), wpn: ld.wpn || null, start: ld.start || null, mast: ld.mast || {},
       fang: ld.fang || 0, rerolls: ld.rerolls || 0, revives: ld.revives || 0, head: ld.head || 0,
       look: ld.look || (p.pid === NET.pid && typeof myLook === 'function' ? myLook() : null),
     };
@@ -614,7 +614,8 @@ function beginCoopRun(roster) {
 function addMate(r) {
   const pl = mkPlayer({
     pid: r.pid, loc: 0, name: r.name || 'Rider', char: CHARS[r.char] ? r.char : 'gunslinger',
-    power: r.power || 'fan', baseS: r.baseS || null, mast: r.mast || {},
+    // a rider's power comes with the rider: the roster entry for the host carries no loadout
+    power: CHARS[r.char] ? CHARS[r.char].power : (r.power || 'fan'), baseS: r.baseS || null, mast: r.mast || {},
     fang: r.fang, rerolls: r.rerolls, revives: r.revives,
   });
   pl.look = r.look && typeof r.look === 'object' ? r.look : {};
@@ -873,7 +874,7 @@ function hostApplyPick(from, d) {
 // ids
 const ETYPE = Object.keys(ETYPES);
 const PKIND = ['bolt', 'shard', 'arc', 'pulse', 'pool', 'ray', 'dyn', 'btl', 'ice', 'storm', 'hole', 'ball', 'msh'];
-const FXK = ['nova', 'zap', 'beam', 'lash', 'muzzle'];
+const FXK = ['nova', 'zap', 'beam', 'lash', 'muzzle', 'say'];
 const PICKK = ['coin', 'heal', 'magnet', 'bomb', 'chest', 'insta', 'rapid', 'invuln', 'oil'];
 const CARKEYS = typeof CARK !== 'undefined' ? Object.keys(CARK) : ['sedan'];
 
@@ -983,7 +984,8 @@ function writeSnap(pl) {
     u8(Math.min(255, Math.round(p.r || 4)));
     u8(Math.min(255, Math.round((p.R || 0) / 4)));
     u8(Math.min(255, Math.round((p.life || 0) * 20)));
-    u8((p.evo ? 1 : 0) | (p.k2 > .9 ? 2 : 0));
+    // what a shot looks like: slippers, parcels, trees, fireworks and the nuke ride on existing kinds
+    u8((p.evo ? 1 : 0) | (p.k2 > .9 ? 2 : 0) | (p.tree ? 4 : 0) | (p.slip ? 8 : 0) | (p.box ? 16 : 0) | (p.nuke ? 32 : 0) | (p.fw ? 64 : 0) | (p.k === 'pool' && !p.col ? 128 : 0));
     nP++;
     if (o > buf.byteLength - 4096) break;
   }
@@ -1077,7 +1079,7 @@ function readSnap(dv) {
   const nP = u16();
   for (let i = 0; i < nP; i++) {
     const k = PKIND[u8()] || 'bolt', x = rx(), y = ry(), vx = i16() * 8, vy = i16() * 8, r = u8(), R0 = u8() * 4, life = u8() / 20, f = u8();
-    s.projs.push({ k, x, y, vx, vy, r, R: R0, life, evo: !!(f & 1), k2: (f & 2) ? 1 : 0 });
+    s.projs.push({ k, x, y, vx, vy, r, R: R0, life, evo: !!(f & 1), k2: (f & 2) ? 1 : 0, f });
   }
   const nF = u8();
   for (let i = 0; i < nF; i++) {
@@ -1436,8 +1438,10 @@ function applySnap(dt) {
   for (const p of s.projs) {
     if (p.k === 'msh') continue;
     G.projs.push({
-      k: p.k, x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r, R: p.R, life: p.life, ml: Math.max(p.life, .1),
-      dmg: 0, pierce: 0, hit: new Set(), col: p.k === 'shard' ? '#bfe8ff' : '#ffd07a', evo: p.evo, k2: p.k2, o: -1, rot: 0, sd: 0,
+      k: p.k, x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r, R: p.R, life: p.life, ml: (p.f & 4) ? p.life + 1 : Math.max(p.life, .1),
+      dmg: 0, pierce: 0, hit: new Set(), evo: p.evo, k2: p.k2, o: -1, rot: 0, sd: 0, z: 0, vz: 0,
+      col: (p.f & 128) ? undefined : (p.f & 4) ? '#6aff8a' : (p.f & 64) ? '#ff5ad8' : (p.f & 32) ? '#ffe060' : (p.f & 16) ? '#ffb040' : p.k === 'shard' ? '#bfe8ff' : '#ffd07a',
+      tree: (p.f & 4) ? 1 : 0, slip: (p.f & 8) ? 1 : 0, box: (p.f & 16) ? 1 : 0, nuke: (p.f & 32) ? 1 : 0, fw: (p.f & 64) ? 1 : 0,
     });
   }
   // host-side effects

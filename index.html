@@ -546,6 +546,12 @@ h2.ser{font-size:18px}
 @keyframes hintB{50%{opacity:.45}}
 #chest.all .tok,#chest.all .lkind,#chest.all .ltitle{animation:none!important;opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.lrays,.tok,.ltitle{animation:none!important}}
+
+.lvtm{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin:-4px 8px 2px;flex:none}
+.lvtm i{display:block;height:100%;width:100%;border-radius:2px;background:linear-gradient(90deg,#ffcf6a,#ffe6a8);transform-origin:left}
+.lvtm.low i{background:linear-gradient(90deg,#ff5a4a,#ff9a6a)}
+.lvtm.stop i{animation-play-state:paused!important}
+@keyframes lvDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 </style>
 </head>
 <body>
@@ -626,6 +632,7 @@ h2.ser{font-size:18px}
 
 <div id="lvl" class="scr dim"><div class="panel">
   <h2 class="ser" id="lvlTitle">Level up!</h2>
+  <div class="lvtm"><i id="lvT"></i></div>
   <div id="lvlCards" class="cards scroll"></div>
   <div class="row"><button class="btn sm" id="lReroll">Reroll</button><button class="btn sm" id="lSkip">Skip</button></div>
 </div></div>
@@ -2118,7 +2125,7 @@ const cam={x:0,y:0},AT={x:0,y:0,face:1,t:0};
 // single-player game it was.
 const MP={on:0,host:1,pid:0,code:'',hook:{},net:null};
 const mpOn=()=>!!MP.on,mpGuest=()=>!!MP.on&&!MP.host;
-function xpFor(l){let v=l<20?5+(l-1)*10:l<40?195+(l-20)*13:455+(l-40)*30+Math.floor(.5*(l-40)*(l-40));if(l===20)v+=600;if(l===40)v+=2400;return v}
+function xpFor(l){let v=l<20?5+(l-1)*10:l<40?195+(l-20)*13:455+(l-40)*30+Math.floor(.5*(l-40)*(l-40));if(l===20)v+=600;if(l===40)v+=2400;if(l>50)v=Math.round(v*(1+(l-50)*.018));return v}
 function hpScale(m){let s=1+.08*m+.006*m*m;if(m>30)s*=Math.pow(1.05,m-30);return s}
 function baseStats(){
  const S={might:1+.05*rank('might'),armor:rank('armor'),maxHp:100*(1+.1*rank('maxhp')),recovery:.1*rank('recovery'),cd:1-.025*rank('cooldown'),area:1+.05*rank('area'),speed:120*(1+.05*rank('speed')),magnet:64*(1+.25*rank('magnet')),growth:1+.03*rank('growth'),greed:1+.1*rank('greed'),luck:1+.1*rank('luck'),amount:rank('amount'),duration:1};
@@ -2960,11 +2967,17 @@ function cardHTML(o){let id=o.id,name='',lvl='',desc='',hint='';
  return`<span class="cic" style="--rc:${ri.c}"><img src="${icon(id).url}" alt=""></span><div class="ct"><div class="rar" style="--rc:${ri.c}">${ri.n}</div><div class="cnm"><b>${name}</b><span class="lv ${lvl==='NEW'?'new':''}">${lvl}</span></div><div class="cd">${desc}</div>${hint?`<div class="ch">${hint}</div>`:''}</div>`}
 function revealSfx(k,dl){if(!SV.snd||!AC||AC.state!=='running')return;const t=AC.currentTime+dl,f=[392,523,659,784,1047][Math.max(0,k)]||330;tone(f,t,.12,'triangle',.05);if(k>=3)tone(f*1.5,t+.07,.18,'sine',.045);if(k>=4){tone(f*2,t+.15,.3,'sine',.05);tone(f*1.25,t+.15,.3,'triangle',.03)}}
 function pickSfx(k){if(!SV.snd||!AC||AC.state!=='running')return;const t=AC.currentTime;tone(330,t,.08,'square',.035,660);tone(880+Math.max(0,k)*90,t+.06,.16,'triangle',.05)}
+// If you don't choose in LVWAIT seconds, the run chooses for you.
+const LVWAIT=8;let LVTO=0,LVT1=0;
+function lvAuto(){clearTimeout(LVTO);clearTimeout(LVT1);const bar=$('lvT'),box=bar.parentNode;box.classList.remove('stop','low');bar.style.animation='none';void bar.offsetWidth;bar.style.animation=`lvDrain ${LVWAIT}s linear forwards`;
+ LVT1=setTimeout(()=>box.classList.add('low'),(LVWAIT-3)*1000);
+ LVTO=setTimeout(()=>{if(!$('lvl').classList.contains('on'))return;const cs=[...$('lvlCards').children];const c=cs[(R()*cs.length)|0];if(c)c.click()},LVWAIT*1000)}
 function openLevelUp(){if(ruleOn('butter')){const o0=genOptions(),o=o0[(R()*o0.length)|0];P.pending--;applyOpt(o);if(P.rt)P.rt.rrLv=0;banner('Butterfingers',optName(o));sfx('lvl');return}if(MP.on)G.pick=1;else mode='lvl';P.opts=genOptions();const L=$('lvlCards');L.innerHTML='';L.className='cards scroll lvc';let picking=0;
  P.opts.forEach((o,i)=>{const ri=rarInfo(o),d=document.createElement('div');d.className='card r'+(ri.k+1);d.style.setProperty('--rc',ri.c);d.style.setProperty('--i',i);
   d.innerHTML=`<div class="cfa">${cardHTML(o)}<i class="fx"></i></div><div class="cbk"><span>✦</span></div>`;
-  d.onclick=()=>{if(picking)return;picking=1;L.classList.add('done');d.classList.add('picked');for(const x of L.children)if(x!==d)x.classList.add('gone');pickSfx(ri.k);setTimeout(()=>choose(o),300)};L.appendChild(d);revealSfx(ri.k,.1+i*.16+.36)});
+  d.onclick=()=>{if(picking)return;picking=1;clearTimeout(LVTO);clearTimeout(LVT1);$('lvT').parentNode.classList.add('stop');L.classList.add('done');d.classList.add('picked');for(const x of L.children)if(x!==d)x.classList.add('gone');pickSfx(ri.k);setTimeout(()=>choose(o),300)};L.appendChild(d);revealSfx(ri.k,.1+i*.16+.36)});
  const tt=$('lvlTitle');tt.classList.remove('pop');void tt.offsetWidth;tt.classList.add('pop');
+ lvAuto();
  $('lvlTitle').textContent='Level '+(P.lv-P.pending+1)+'!';const rb=$('lReroll');rb.textContent='Reroll ('+P.rerolls+')';rb.disabled=P.rerolls<=0;show('lvl');sfx('lvl')}
 function applyOpt(o){switch(o.t){case'w':{const w=P.weapons.find(x=>x.id===o.id);(w.rolls=w.rolls||[])[w.lv-1]=o.roll||1;w.lv++;wcalc(w);break}case'nw':addWeapon(o.id);break;case'p':{const p=P.passives.find(x=>x.id===o.id);(p.rolls=p.rolls||Array(p.lv).fill(1)).push(o.roll||1);p.lv++;break}case'np':P.passives.push({id:o.id,lv:1,rolls:[o.roll||1]});break;case'dud':break;case'pocket':P.coins+=o.v;break;case'heal':heal(Math.round(30*(o.roll||1)));break;case'gold':P.coins+=Math.round(25*(o.roll||1));break}refreshStats()}
 function choose(o){if(mode!=='lvl'&&!(G&&G.pick))return;if(P.rt){if(P.rt.rrLv>0&&P.rerolls<=0&&P.opts&&P.opts[0]===o)P.rt.indec=1;P.rt.rrLv=0}applyOpt(o);P.pending--;if(MP.hook.chose)MP.hook.chose(o);afterModal()}
@@ -3726,7 +3739,7 @@ $('mBack').onclick=toTitle;$('mGo').onclick=()=>{if(SV.maps[VIEWMAP]){SV.map=VIE
 let SHOPBACK=0;$('sBack').onclick=()=>{if(SHEET){SHEET=null;renderShop();return}trkShop(0);if(SHOPBACK){SHOPBACK=0;openMaps()}else toTitle()};
 $('shClose').onclick=()=>{SHEET=null;renderShop()};$('rRoster').onclick=()=>{SHEET='riders';sfx('pop');renderShop()};
 $('stage').onclick=$('statC').onclick=()=>{if(!SV.chars[LOOK].own)return;SHEET='st';sfx('pop');renderShop()};
-$('lReroll').onclick=()=>{if(P.rerolls>0){P.rerolls--;if(P.rt){P.rt.rrLv++;P.rt.rrTot=(P.rt.rrTot||0)+1}openLevelUp()}};$('lSkip').onclick=()=>{if(mode!=='lvl')return;P.pending--;afterModal()};
+$('lReroll').onclick=()=>{if(P.rerolls>0){P.rerolls--;if(P.rt){P.rt.rrLv++;P.rt.rrTot=(P.rt.rrTot||0)+1}openLevelUp()}};$('lSkip').onclick=()=>{if(mode!=='lvl')return;clearTimeout(LVTO);P.pending--;afterModal()};
 $('chest').onclick=()=>chestTap();
 $('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();kinoInteract()});$('powBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();usePower()});$('pRes').onclick=togglePause;
 $('pNums').onclick=()=>{SV.nums=SV.nums?0:1;save();$('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off')};

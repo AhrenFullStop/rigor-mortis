@@ -227,6 +227,8 @@ function onGameEv(from, d) {
     case 'w': if (MP.on && !MP.host) applyWorld(d.w); break;
     case 'bye': if (MP.on && MP.host) markGone(from); break;
     case 'v': if (MP.voice) MP.voice.signal(from, d.v); break;
+    case 'goop': if (MP.on && !MP.host && typeof goopHit === 'function') goopHit(); break;
+    case 'ungoop': if (MP.on && MP.host && G) { const pl = G.players.find(p => p.pid === from); if (pl) pl.jam = 0; } break;
   }
 }
 
@@ -795,6 +797,9 @@ function takeTally(t) {
 }
 
 MP.hook.wipe = function () {};
+// goop: the host decides who got hit; the guest wipes it off and says so
+MP.hook.goop = function (pl) { ev(pl.pid, { k: 'goop' }); };
+MP.hook.ungoop = function () { ev('host', { k: 'ungoop' }); };
 
 MP.hook.interact = function () {
   // guests ask the host to work doors, cars, lifts and pickups for them
@@ -977,6 +982,13 @@ function writeSnap(pl) {
     u8(PKIND.length - 1); rx(b.x); ry(b.y);
     i16(Math.round(b.vx / 8)); i16(Math.round(b.vy / 8));
     u8(b.big ? 1 : 0); u8(0); u8(Math.min(255, Math.round(Math.max(0, b.l) * 20))); u8(0);
+    nP++;
+  }
+  // goop in flight, drawn where it is in the air
+  if (G.goops) for (const b of G.goops) {
+    if (b.dead || !vis(b.x, b.y) || o > buf.byteLength - 4096) continue;
+    u8(PKIND.length - 1); rx(b.x); ry(b.y - (b.z || 0));
+    i16(0); i16(0); u8(2); u8(0); u8(20); u8(0);
     nP++;
   }
   DV.setUint16(pAt, nP);
@@ -1262,7 +1274,7 @@ MP.hook.gTick = function (dt) {
   }
 
   // 2. our own guns, for the feel of it (damage is the host's call)
-  if (!pl.down) updWeapons(pl.rapidT > 0 ? dt * 2 : dt);
+  if (!pl.down && !pl.jam) updWeapons(pl.rapidT > 0 ? dt * 2 : dt);
   updProjs(dt);
   compact(G.projs);
   updMisc(dt);
@@ -1397,7 +1409,7 @@ function applySnap(dt) {
 
   // other riders' shots: keep ours (predicted) and replace theirs
   G.projs = G.projs.filter(p => p.o === pl.pid && !p.dead);
-  G.mshots = s.projs.filter(p => p.k === 'msh').map(p => ({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, l: p.life, big: p.r ? 1 : 0, col: p.r ? '#a87aff' : null }));
+  G.mshots = s.projs.filter(p => p.k === 'msh').map(p => ({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, l: p.life, big: p.r ? 1 : 0, col: p.r === 2 ? '#9aff3a' : p.r ? '#a87aff' : null }));
   for (const p of s.projs) {
     if (p.k === 'msh') continue;
     G.projs.push({

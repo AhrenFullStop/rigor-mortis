@@ -392,6 +392,7 @@ h2.ser{font-size:18px}
 .ach.got .og{color:#2a1a08;border:0;background:radial-gradient(circle at 34% 30%,#fff6cc,#ffcf6a 55%,#b47a22)}
 .ach.got.cur .og{background:radial-gradient(circle at 34% 30%,#f2dcff,#b77aff 55%,#5a2a9a);color:#1a0a2a}
 .ach .meta{flex:1;min-width:0}.ach .meta b{display:flex;align-items:center;gap:7px;font-size:13.5px}.ach .meta small{display:block;font-size:11.5px;color:var(--dim);line-height:1.3;margin-top:2px}.ach .meta small.rw{color:#c8b0ff}
+.relic.curse{box-shadow:0 0 0 1px rgba(168,122,255,.5),0 0 14px rgba(168,122,255,.35);filter:saturate(1.2)}.item.curse{border-color:rgba(168,122,255,.3)}.item.curse.eqd{background:rgba(120,70,200,.14)}.cul{display:flex!important;flex-direction:column;gap:2px;margin-top:4px!important;color:#c8b0ff!important}.cul span.got{color:#9affc8}
 .ach .pt{font-size:9.5px;color:var(--dim);white-space:nowrap;align-self:flex-start}
 .pin{appearance:none;flex:none;align-self:center;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);border-radius:999px;font:800 11px/1 inherit;padding:7px 10px;cursor:pointer;white-space:nowrap}.pin.on{color:#2a1a08;background:#ffcf6a;border-color:#ffcf6a}.pin:active{transform:scale(.94)}
 #pach .panel{max-width:520px;height:100%}#pach .phd{display:flex;align-items:center;justify-content:space-between;gap:10px}#pach .phd h2{margin:0}#pachL{overflow-y:auto;flex:1;min-height:0;padding-bottom:6px}
@@ -847,7 +848,9 @@ async function cloudPush(){if(!CLOUD.ref)return;if(CLOUD.busy){CLOUD.pend=1;retu
  try{await CLOUD.ref.set({v:1,t:SV.t||Date.now(),runs:SV.runs||0,save:body});CLOUD.last=body;CLOUD.state='ok'}
  catch(e){if(e&&(e.code==='invalid_argument'||e.code==='revoked'||e.code==='not_granted'||e.code==='capability_disabled')){CLOUD.ref=null;CLOUD.state='local'}else CLOUD.state='err'}
  CLOUD.busy=0;cloudUI();if(CLOUD.pend){CLOUD.pend=0;cloudPush()}}
-function normSave(){if(!SV.chars)SV.chars={};bntNorm();for(const id in CHARS)if(!SV.chars[id])SV.chars[id]=newChar(id);if(!CHARS[SV.char]||!SV.chars[SV.char].own)SV.char='gunslinger';SV.power=CHARS[SV.char].power;for(let i=1;i<MAPS.length;i++)if((SV.best[i-1]||0)>=480)SV.maps[i]=1}
+function normSave(){if(!SV.chars)SV.chars={};bntNorm();
+ // Vampire Fang is retired: whoever bought it gets every coin back, and the slot is free
+ if(SV.relics&&SV.relics.includes('fang')){SV.relics=SV.relics.filter(r=>r!=='fang');SV.coins=(SV.coins||0)+5000;for(const id in SV.chars){const o=SV.chars[id];if(o&&o.eq)o.eq=o.eq.filter(r=>r!=='fang')}SV.fangNote=1}for(const id in CHARS)if(!SV.chars[id])SV.chars[id]=newChar(id);if(!CHARS[SV.char]||!SV.chars[SV.char].own)SV.char='gunslinger';SV.power=CHARS[SV.char].power;for(let i=1;i<MAPS.length;i++)if((SV.best[i-1]||0)>=480)SV.maps[i]=1}
 function applySave(o){for(const k of Object.keys(SV))delete SV[k];Object.assign(SV,o);normSave();backfill();SV.cs=1;SAVEB=svBody();LOOK=SV.char;try{localStorage.setItem(SKEY,JSON.stringify(SV))}catch(e){}TRm=traits();
  if(mode==='title')toTitle();else if(mode==='maps')renderMaps();else if(mode==='shop')renderShop()}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2149,11 +2152,12 @@ function hpScale(m){let s=1+.08*m+.006*m*m;if(m>30)s*=Math.pow(1.05,m-30);return
 function baseStats(){
  const S={might:1+.05*rank('might'),armor:rank('armor'),maxHp:100*(1+.1*rank('maxhp')),recovery:.1*rank('recovery'),cd:1-.025*rank('cooldown'),area:1+.05*rank('area'),speed:120*(1+.05*rank('speed')),magnet:64*(1+.25*rank('magnet')),growth:1+.03*rank('growth'),greed:1+.1*rank('greed'),luck:1+.1*rank('luck'),amount:rank('amount'),duration:1};
  {const cm=CHARS[SV.char].mods;if(cm.cd)S.cd+=cm.cd;if(cm.spd)S.speed*=1+cm.spd;if(cm.luck)S.luck+=cm.luck;if(cm.hp)S.maxHp*=1+cm.hp;if(cm.rec)S.recovery+=cm.rec;if(cm.might)S.might+=cm.might;if(cm.area)S.area+=cm.area}
- {const rl=relOn();if(rl.includes('die'))S.luck+=.1;if(rl.includes('ledger'))S.greed+=.25;if(rl.includes('hour'))S.pcd=.9;if(rl.includes('deadhand')){S.might+=.18;S.maxHp*=.85}if(rl.includes('horseshoe')){S.speed*=1.1;S.magnet*=1.4}}
+ {const rl=relOn();if(rl.includes('die'))S.luck+=.1;if(rl.includes('ledger'))S.greed+=.25;if(rl.includes('hour'))S.pcd=.9;if(rl.includes('deadhand')){S.might+=.18;S.maxHp*=.85}if(rl.includes('horseshoe')){S.speed*=1.1;S.magnet*=1.4}
+  for(const r of rl)if(CURSES[r])S.greed+=CURSE_GREED;if(rl.includes('brittle')){S.maxHp*=.6;S.brittle=1}if(rl.includes('famine'))S.famine=1;if(rl.includes('leaden'))S.speed*=.8}
  return S}
 function applyPass(S,list){
  if(list)for(const p of list){const d=PASS[p.id],v=d.per*(p.rolls&&!PFIX[d.stat]?p.rolls.reduce((a,b)=>a+b,0)+Math.max(0,p.lv-p.rolls.length):p.lv);switch(d.stat){case'might':S.might+=v;break;case'armor':S.armor+=v;break;case'hpm':S.maxHp*=1+v;break;case'rec':S.recovery+=v;break;case'cd':S.cd-=v;break;case'area':S.area+=v;break;case'dur':S.duration+=v;break;case'mag':S.magnet*=1+v;break;case'spd':S.speed*=1+v;break;case'luck':S.luck+=v;break;case'amt':S.amount+=v;break}}
- S.cd=Math.max(.2,S.cd);S.speed=Math.min(S.speed,360);return S}
+ S.cd=Math.max(.2,S.cd);S.speed=Math.min(S.speed,360);if(S.brittle)S.recovery=0;if(S.famine)S.recovery*=.5;return S}
 function computeStats(){return applyPass(baseStats(),G&&P?P.passives:null)}
 // stats for any party member: locals read the save, mates carry the base vector their own client sent
 function statsOf(pl){const s=applyPass(pl.loc?baseStats():Object.assign({},pl.baseS||{}),pl.passives);if(G&&G.hunt)ruleStats(s);return s}
@@ -2184,7 +2188,7 @@ function partyLv(){let m=1;for(const pl of G.players)if(pl.lv>m)m=pl.lv;return m
 function startRun(co){
  const M=MAPS[SV.map];mapAssets(M);clearBlood();
  G={mar:null,marshN:0,mshots:[],wave:{n:1,t:0,brk:0,cd:0},map:M,mi:SV.map,time:0,kills:0,plv:1,enemies:[],projs:[],gems:[],picks:[],fx:[],parts:[],texts:[],spawnT:.6,eliteN:1,bossN:1,swarmN:0,ringN:0,podT:3,eid:1,shake:0,overflow:null,boss:null,podCount:0,zm:1,revN:0,gas:[],gasT:0,flash:0,stampN:0,revUsed:0,blds:[],looted:new Set(),novaQ:0,novaT:0,nearB:null,nearBT:0,
-  co:co||null,players:[],me:null,tick:0,sendT:0,hunt:null,reapDue:R()<REAP_P,reap:null,reapWon:0};huntStart();
+  co:co||null,players:[],me:null,tick:0,sendT:0,hunt:null,reapDue:R()<REAP_P,reap:null,reapWon:0,cu:{}};for(const r of relOn())if(CURSES[r])G.cu[r]=1;if(G.cu.haunted)G.reapDue=1;huntStart();
  P=mkPlayer({pid:co?co.pid:0,loc:1,name:co?co.name:'You',char:SV.char,power:SV.power,
   rerolls:2*rank('reroll')+(hasRel('die')?2:0),revives:rank('revival')+(hasRel('phoenix')?1:0),fang:hasRel('fang')});
  G.players=[P];G.me=P;S=null;P.look=Object.assign({},myLook());
@@ -2195,7 +2199,7 @@ function startRun(co){
 
 // ================= spawning
 function ringPos(){if(G.map.fixed)return kinoSpawnPos();const A=randPl(),R0=Math.hypot(VW,VH)/2+40;let a;if((A.mx||A.my)&&R()<.5)a=Math.atan2(A.my,A.mx)+rr(-1,1);else a=R()*TAU;return{x:A.x+Math.cos(a)*R0,y:A.y+Math.sin(a)*R0}}
-function mkEnemy(type,x,y){const d=ETYPES[type],m=G.time/60,M=G.map,hp=d.hp*hpScale(m)*M.hp*(G.mine?3.2*(1+.2*(G.mine.depth-1)):1)*(1+.03*Math.max(0,G.plv-15))*(m>15?Math.pow(1.07,m-15):1);return{id:G.eid++,type,x,y,hp,mhp:hp,spd:d.spd*M.spd*Math.min(1.3,1+m*.012)*rr(.9,1.1),dmg:d.dmg*(1+.04*m)*(m>15?Math.pow(1.05,m-15):1),xp:d.xp,r:d.r,sc:1,kbm:d.kb,ghost:d.ghost||0,vi:(R()*12)|0,fc:1,kx:0,ky:0,kt:0,fl:0,ph:R()*TAU,elite:0,dash:0,vx:0,vy:0,life:0,pod:0}}
+function mkEnemy(type,x,y){const d=ETYPES[type],m=G.time/60,M=G.map,hp=(G.cu&&G.cu.bloodmoon?1.5:1)*d.hp*hpScale(m)*M.hp*(G.mine?3.2*(1+.2*(G.mine.depth-1)):1)*(1+.03*Math.max(0,G.plv-15))*(m>15?Math.pow(1.07,m-15):1);return{id:G.eid++,type,x,y,hp,mhp:hp,spd:d.spd*M.spd*Math.min(1.3,1+m*.012)*rr(.9,1.1)*(G.cu&&G.cu.bloodmoon?1.1:1),dmg:d.dmg*(1+.04*m)*(m>15?Math.pow(1.05,m-15):1),xp:d.xp,r:d.r,sc:1,kbm:d.kb,ghost:d.ghost||0,vi:(R()*12)|0,fc:1,kx:0,ky:0,kt:0,fl:0,ph:R()*TAU,elite:0,dash:0,vx:0,vy:0,life:0,pod:0}}
 function spawnEnemy(type,pos){pos=pos||ringPos();const e=mkEnemy(type,pos.x,pos.y);if(G.hunt)ruleEnemy(e);if(G.mine){e.dmg*=1.7;e.xp*=3;e.spd*=type==='dasher'?.72:1.15}G.enemies.push(e);return e}
 const MSTACK=[['dasher'],['dasher','crawler'],['dasher','crawler','wraith'],['dasher','crawler','wraith','brute'],['dasher','crawler','wraith','brute','tank']];
 function pickMineType(){const L=MSTACK[Math.min(MSTACK.length,G.mine.depth)-1],w=L.map((t,i)=>[t,1+i*.6]);return pickW(w,R())}
@@ -2253,7 +2257,7 @@ function killEnemy(e){if(e.dead)return;e.dead=1;if(e.reaper){G.kills++;reapDie(e
 function podDrop(x,y){const r=R();let k;if(r<.3)k={k:'coin',v:1};else if(r<.42)k={k:'coin',v:10,big:1};else if(r<.6)k={k:'heal'};else if(r<.68)k={k:'magnet'};else if(r<.74)k={k:'bomb'};else if(r<.81)k={k:'insta'};else if(r<.88)k={k:'rapid'};else if(r<.94)k={k:'invuln'};else{dropGem(x,y,5);return}k.x=x;k.y=y;G.picks.push(k)}
 function dropGem(x,y,v){if(G.gems.length>=380){if(!G.overflow||G.overflow.dead){G.overflow={x,y,v:0,big:1,m:0,sp:0};G.gems.push(G.overflow)}G.overflow.v+=v;return}G.gems.push({x:x+rr(-4,4),y:y+rr(-4,4),v,m:0,sp:0})}
 function areaDmg(x,y,r,dmg,kb){const a=near(x,y,r);let n=0;for(let i=0;i<a.length;i++){const e=a[i];if(e.dead)continue;const dx=e.x-x,dy=e.y-y,r2=e.r+r;if(dx*dx+dy*dy<r2*r2){hitEnemy(e,dmg,dx,dy,kb);n++}}return n}
-function heal(v){if(P.hp>=S.maxHp)return;P.st.heal+=Math.min(v,S.maxHp-P.hp);P.hp=Math.min(S.maxHp,P.hp+v);if(v>=5&&SV.nums)G.texts.push({x:P.x,y:P.y-34,v:'+'+Math.round(v),l:.8,col:'#7aff8a'})}
+function heal(v){if(P.hp>=S.maxHp)return;if(S.famine)v*=.5;P.st.heal+=Math.min(v,S.maxHp-P.hp);P.hp=Math.min(S.maxHp,P.hp+v);if(v>=5&&SV.nums)G.texts.push({x:P.x,y:P.y-34,v:'+'+Math.round(v),l:.8,col:'#7aff8a'})}
 function hurt(d,src,ign,q){const p=q||P,s=p.S||S;if(mpGuest())return;if((p.ifr>0&&!ign)||mode!=='play'||p.shieldT>0||p.invT>0||p.down||p.gone)return;if(p.drv){p.ifr=.22;carDmg(p.drv,d*.5);p.hurtFl=.1;return}G.lastHit=src;if(p.rt){p.rt.hits++;p.rt.hitT=G.time;p.rt.noHit=0;p.rt.wHit=1;if(src==='The Marshal')p.rt.marshHit++}if(G.stampN<8&&R()<.3){G.stampN++;stampBlood(G.map,p.x+rr(-6,6),p.y+rr(-4,4),R()*TAU,.24,.65)}burst(p.x,p.y-12,'#c01828',5,110,1);d=Math.max(1,d-s.armor);p.st.dt+=Math.min(d,Math.max(0,p.hp));p.hp-=d;p.ifr=.28;if(p.loc){G.shake=Math.min(8,G.shake+3);sfx('hurt')}p.hurtFl=.25;if(MP.hook.hurt)MP.hook.hurt(p,d);
  if(p.hp<=0){if(p.revives>0){p.revives--;p.hp=s.maxHp*.5;p.ifr=2.5;if(p.loc)blast();if(p.loc)banner('Revived!','The halo flares');sfx('evolve');if(MP.hook.revived)MP.hook.revived(p)}else{p.hp=0;if(MP.on&&G.players.length>1)goDown(p);else offerRevive()}}}
 // Co-op: a fallen rider is not out of the run, they are bleeding out. A mate
@@ -2365,9 +2369,9 @@ function reapHp(){const m=Math.max(7,G.time/60),n=Math.max(1,G.players.filter(p=
 function reapSpawn(){const A=randPl(),a=R()*TAU,d=Math.hypot(VW,VH)*.58,e=mkEnemy('reaper',A.x+Math.cos(a)*d,A.y+Math.sin(a)*d);
  e.reaper=1;e.boss=1;e.elite=2;e.ghost=1;e.kbm=0;e.xp=0;e.sc=1.35;e.r=24;e.hp=e.mhp=reapHp();e.shT=3;e.cast=0;e.pat=0;e.ht=-99;e.born=G.time;
  G.enemies.push(e);G.reap=e;banner('THE GRIM REAPER','He has come for you. Run.');sfx('boss');setTimeout(()=>sfx('boss'),320);setTimeout(()=>sfx('boom'),640);G.shake=Math.max(G.shake||0,10);G.flash=.35}
-function reapTick(dt){if(!G.reapDue||G.reapWon||mpGuest())return;
- if(!G.reap){if(G.time>=REAP_OMEN&&!G.reapOmen){G.reapOmen=1;banner('The air turns cold','Something is coming for you');sfx('evolve');G.flash=.15}
-  if(G.time>=REAP_T)reapSpawn();return}
+function reapTick(dt){if(!G.reapDue||G.reapWon||mpGuest())return;const at=curW('haunted')?300:REAP_T;
+ if(!G.reap){if(G.time>=at-20&&!G.reapOmen){G.reapOmen=1;banner('The air turns cold','Something is coming for you');sfx('evolve');G.flash=.15}
+  if(G.time>=at)reapSpawn();return}
  const e=G.reap;if(e.dead){G.reap=null;return}
  const m=reapHp();if(m>e.mhp){e.hp*=m/e.mhp;e.mhp=m}
  if(G.time-e.ht>4&&e.hp<e.mhp)e.hp=Math.min(e.mhp,e.hp+e.mhp*.012*dt);// leave him be and he knits back together
@@ -2917,7 +2921,7 @@ function renderShop(){const id=LOOK,C=CHARS[id],o=SV.chars[id],own=o.own,pw=POWE
  $('statC').style.display=own?'flex':'none';if(own){miniRadar($('miniR'),id);const T=o.st||{};$('statS').textContent=`${fmtN(o.runs||0)} runs · ${fmtN(o.kills||0)} kills · best ${o.best?fmtT(o.best):'—'}`}
  const UB=$('unlockBox');UB.style.display=own?'none':'flex';UB.innerHTML=own?'':`<button class="btn pri buy" ${SV.coins<C.cost?'disabled':''}>Unlock · <span class="coin"></span>${C.cost}</button><div class="note">Signature weapon: ${WEAP[C.sig].name}. Each rider levels up and dresses separately.</div>`;if(!own)UB.firstChild.onclick=()=>{if(buyChar(id)){toast(C.name+' joins the crew');renderShop()}};
  // the slots either side of the rider
- const eq=(o.eq||[]).filter(r=>(SV.relics||[]).includes(r)),rel=i=>{const r=RELICS[eq[i]];return r?slotHTML('rl','Relic',`<span class="relic" style="--c:${r.col}">${r.gl}</span>`):slotHTML('rl','Relic','+',1)};
+ const eq=(o.eq||[]).filter(slotOk),rel=i=>{const c=CURSES[eq[i]],r=RELICS[eq[i]]||c;return r?slotHTML('rl',c?'Curse':'Relic',`<span class="relic${c?' curse':''}" style="--c:${r.col}">${r.gl}</span>`):slotHTML('rl','Relic','+',1)};
  const bl=lk.blood||'map',bc=bl==='map'?BLOODCOL[MAPS[SV.map].id]:bl==='confetti'?null:(BLOODS[bl]||BLOODS.map)[1];
  $('slotsL').innerHTML=own?slotHTML('arm','Gun',`<img src="${icon(o.start||C.sig).url}" alt="">`)+rel(0)+rel(1):'';
  $('slotsR').innerHTML=own?slotHTML('comp','Pal',lk.comp&&PETS[lk.comp]?`<img class="px" src="${pixURL('p',lk.comp)}" alt="">`:'+',!(lk.comp&&PETS[lk.comp]))+slotHTML('grave','Grave',`<img class="px" src="${pixURL('g',GRAVE_ART[lk.grave]?lk.grave:'cross')}" alt="">`)+slotHTML('blood','Blood',`<i class="swatch" style="${bc?`background:radial-gradient(circle at 35% 30%,${mixh(bc,'#ffffff',.25)},${bc} 60%,${mixh(bc,'#000000',.5)})`:'background:conic-gradient(#ff4a6a,#ffd040,#4ad0ff,#7aff6a,#c87aff,#ff4a6a)'}"></i>`):'';
@@ -2975,10 +2979,16 @@ function renderStats(L,id){const C=CHARS[id],o=SV.chars[id],T=o.st||{},runs=o.ru
  const mp=T.maps||{};if(Object.keys(mp).length)add(`<div class="sgrp">Ground ridden</div><div class="tags" style="justify-content:center">${MAPS.filter(M=>mp[M.id]).map(M=>`<span>${M.name} · ${mp[M.id]}</span>`).join('')}</div>`);
  if(!runs)add(`<div class="note" style="margin-top:8px">No runs yet with ${C.name}. Ride out and these fill in.</div>`)}
 function renderRelics(L,id){const o=SV.chars[id],eq=o.eq||(o.eq=[]),own=SV.relics||(SV.relics=[]);
- const h=document.createElement('div');h.className='note';h.style.textAlign='left';h.textContent=`Relics are bought once and kept forever. Each character carries up to ${RELMAX}. ${CHARS[id].name} has ${eq.filter(r=>own.includes(r)).length}/${RELMAX} equipped.`;L.appendChild(h);
+ const h=document.createElement('div');h.className='note';h.style.textAlign='left';h.textContent=`Relics are bought once and kept forever. Each character carries up to ${RELMAX}. ${CHARS[id].name} has ${eq.filter(slotOk).length}/${RELMAX} equipped.`;L.appendChild(h);
  for(const rid in RELICS){const r=RELICS[rid],has=own.includes(rid),on=eq.includes(rid),d=document.createElement('div');d.className='item'+(on?' eqd':'');
   d.innerHTML=`<div class="relic" style="--c:${r.col}">${r.gl}</div><div class="meta"><b>${r.name}${on?' <span class="lvtag">Equipped</span>':''}</b><small>${r.desc}</small></div>${has?`<button class="btn sm buy">${on?'Unequip':'Equip'}</button>`:`<button class="btn sm buy" ${SV.coins<r.cost?'disabled':''}><span class="coin"></span>${r.cost}</button>`}`;
-  d.querySelector('button').onclick=()=>{if(!has){if(SV.coins<r.cost)return;SV.coins-=r.cost;own.push(rid);sfx('buy');toast(r.name+' acquired');if(eq.filter(x=>own.includes(x)).length<RELMAX)eq.push(rid)}else if(on)eq.splice(eq.indexOf(rid),1);else{const cur=eq.filter(x=>own.includes(x));if(cur.length>=RELMAX){toast('Unequip one first ('+RELMAX+' max)');return}eq.push(rid)}save();TRm=traits();renderShop()};L.appendChild(d)}}
+  d.querySelector('button').onclick=()=>{if(!has){if(SV.coins<r.cost)return;SV.coins-=r.cost;own.push(rid);sfx('buy');toast(r.name+' acquired');if(eq.filter(x=>own.includes(x)).length<RELMAX)eq.push(rid)}else if(on)eq.splice(eq.indexOf(rid),1);else{const cur=eq.filter(slotOk);if(cur.length>=RELMAX){toast('Unequip one first ('+RELMAX+' max)');return}eq.push(rid)}save();TRm=traits();renderShop()};L.appendChild(d)}
+ const g=document.createElement('div');g.className='sgrp';g.textContent='Curses · free, and they take a slot';L.appendChild(g);
+ const n=document.createElement('div');n.className='note';n.style.textAlign='left';n.textContent=`A cursed run is harder and pays +${Math.round(CURSE_GREED*100)}% coins per curse. Each curse has its own achievements, and their companions, tombstones and titles can’t be earned any other way.`;L.appendChild(n);
+ for(const cid in CURSES){const r=CURSES[cid],on=eq.includes(cid),as=ACH.filter(a=>a.curse===cid),d=document.createElement('div');d.className='item curse'+(on?' eqd':'');
+  const ul=as.map(a=>a.t.map((x,i)=>{const rw=a.rw&&a.rw[i+1];if(!rw)return'';const got=(SV.ach[a.id]||0)>i;return`<span class="${got?'got':''}">${got?'✔':'◇'} ${fmtV(a,x)}: ${Object.entries(rw).map(([k,v])=>cosLabel({k,v})).join(', ')}</span>`}).join('')).join('');
+  d.innerHTML=`<div class="relic curse" style="--c:${r.col}">${r.gl}</div><div class="meta"><b>${r.name}${on?' <span class="lvtag">Equipped</span>':''}</b><small>${r.desc}</small>${ul?`<small class="cul">${ul}</small>`:''}</div><button class="btn sm buy">${on?'Lift':'Bear it'}</button>`;
+  d.querySelector('button').onclick=()=>{if(on)eq.splice(eq.indexOf(cid),1);else{if(eq.filter(slotOk).length>=RELMAX){toast('Unequip one first ('+RELMAX+' max)');return}eq.push(cid);sfx('boss')}save();TRm=traits();renderShop()};L.appendChild(d)}}
 function buyPU(p){const c=puCost(p),o=CHR();if(rank(p.id)>=p.max||SV.coins<c)return;SV.coins-=c;o.spent=(o.spent||0)+c;o.pu[p.id]=rank(p.id)+1;save();TRm=traits();renderShop();toast(p.name+' '+rank(p.id)+'/'+p.max);sfx('buy')}
 function toast(t){$('sToast').textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>{$('sToast').textContent=''},2600)}
 const UPN={dmg:v=>`+${fmtR(v)} damage`,cd:v=>`${v<0?'−':'+'}${fmtR(Math.abs(v))}s cooldown`,amount:v=>`+${v} projectile${v>1?'s':''}`,area:v=>`+${Math.round(v*100)}% area`,pierce:v=>`+${v} pierce`,dur:v=>`+${fmtR(v)}s duration`,speed:v=>`+${Math.round(v*100)}% speed`};
@@ -2993,7 +3003,6 @@ const RELICS={
  headstart:{name:'Head Start',cost:3500,gl:'➚',col:'#7affb0',desc:'Begin every run at level 5.'},
  die:{name:'Gambler’s Die',cost:2500,gl:'⚄',col:'#e8dcc8',desc:'+2 rerolls and +10% luck.'},
  map:{name:'Treasure Map',cost:4000,gl:'✕',col:'#ffcf4a',desc:'Strongboxes give one extra reward.'},
- fang:{name:'Vampire Fang',cost:5000,gl:'⟆',col:'#ff4a5a',desc:'Every kill heals 0.3 HP.'},
  ledger:{name:'Bounty Ledger',cost:4500,gl:'$',col:'#ffd36b',desc:'+25% coins from everything.'},
  hour:{name:'Hourglass',cost:5500,gl:'⧗',col:'#c8b8ff',desc:'Wave breaks last 5s longer. −10% power cooldown.'},
  deadhand:{name:'Dead Man’s Hand',cost:8000,gl:'♠',col:'#d8d0c8',desc:'+18% damage, −15% max HP.'},
@@ -3001,7 +3010,22 @@ const RELICS={
  horseshoe:{name:'Iron Horseshoe',cost:3000,gl:'∩',col:'#9ab0c8',desc:'+10% move speed, +40% pickup range.'},
 };
 const RELMAX=2;
-function relOn(){const o=CHR();return(o.eq||[]).filter(r=>RELICS[r]&&(SV.relics||[]).includes(r))}
+// Curses: free, and they sit in a relic slot. Each makes the run harder, pays a little
+// more, and has its own cursed achievements with things you can't earn any other way.
+const CURSES={
+ bloodmoon:{name:'Blood Moon',gl:'◐',col:'#ff3a3a',desc:'The dead have +50% health and move 10% faster.'},
+ brittle:{name:'Brittle Bones',gl:'⚚',col:'#e8dcc8',desc:'−40% max HP, and no regeneration at all.'},
+ famine:{name:'Famine',gl:'⌀',col:'#c8a85a',desc:'All healing and regeneration is halved.'},
+ haunted:{name:'Haunted',gl:'☾',col:'#a87aff',desc:'The Grim Reaper comes for you every run, at 5:00.'},
+ omen:{name:'Dark Omen',gl:'◉',col:'#7a8aaa',desc:'The dark closes in. You only see what is near you.'},
+ leaden:{name:'Lead Boots',gl:'⊥',col:'#9a9aa2',desc:'−20% move speed.'},
+};
+const CURSE_GREED=.2;
+const slotOk=r=>RELICS[r]?(SV.relics||[]).includes(r):!!CURSES[r];
+const curOn=id=>relOn().includes(id);
+// world curses are the host's: the run is theirs
+const curW=id=>!!(G&&G.cu&&G.cu[id]);
+function relOn(){const o=CHR();return(o.eq||[]).filter(slotOk)}
 const hasRel=r=>relOn().includes(r);
 // ---- upgrade rolls: bell curve, skewed by luck
 const ROLLK={dmg:1,area:1,cd:1,dur:1,speed:1};
@@ -3297,8 +3321,8 @@ function lifeAgg(){const A={dd:0,dt:0,heal:0,el:0,boss:0,pw:0,rev:0,chest:0,dist
 function lifeDef(){return{loot:0,roadkill:0,cops:0,evo:{},bn:{},rvWon:{},sw:0,fate:0,quickQ:0,win:0,winMax:0,day:{k:'',n:0},lunch:{k:'',n:0},revGiven:0,holyK:0,emberMol:0,outlaws:0,voiceT:0,jobs:{},reaper:0,reapMet:0}}
 
 // ---- cosmetics: what an achievement can hand you
-const COMPS={cat:'Sleepy Cat',raven:'Nevermore',jackalope:'Jackalope',horseman:'Lil’ Horseman',cerberus:'Cerberus Pup',wisp:'Will-o’-the-Wisp',tumble:'Tumbleweed',monster:'Mini Monster',bat:'Count Flapula',mummy:'Mummy Cat',squatch:'Sasquatch',mothman:'Mothman',gremlin:'Gremlin',chupa:'Chupacabra Pup',rat:'Mine Rat',crab:'Skull Crab',phoenix:'Phoenix Chick',marshal:'Tiny Marshal',goose:'Golden Goose',prairie:'Prairie Dog',reaper:'Lil’ Reaper',dragon:'Tiny Dragon'};
-const GRAVES={cross:'Wooden Cross',post:'Wanted Post',boot:'Boot Hill',cairn:'Rock Cairn',celtic:'Celtic Stone',coffin:'Propped Coffin',cactus:'Cactus in a Hat',angel:'Weeping Angel',obelisk:'Gold Obelisk',anchor:'Anchor',cart:'Ore Cart',reel:'Film Reel',wreck:'Burnt-out Car',pike:'Skull on a Pike',mausoleum:'Mausoleum',glitch:'Missing Texture',tiny:'Tiny Grave'};
+const COMPS={cat:'Sleepy Cat',raven:'Nevermore',jackalope:'Jackalope',horseman:'Lil’ Horseman',cerberus:'Cerberus Pup',wisp:'Will-o’-the-Wisp',tumble:'Tumbleweed',monster:'Mini Monster',bat:'Count Flapula',mummy:'Mummy Cat',squatch:'Sasquatch',mothman:'Mothman',gremlin:'Gremlin',chupa:'Chupacabra Pup',rat:'Mine Rat',crab:'Skull Crab',phoenix:'Phoenix Chick',marshal:'Tiny Marshal',goose:'Golden Goose',prairie:'Prairie Dog',reaper:'Lil’ Reaper',moonwolf:'Moon Wolf',vulture:'Lean Vulture',banshee:'Banshee',snail:'Lead Snail',dragon:'Tiny Dragon'};
+const GRAVES={cross:'Wooden Cross',post:'Wanted Post',boot:'Boot Hill',cairn:'Rock Cairn',celtic:'Celtic Stone',coffin:'Propped Coffin',cactus:'Cactus in a Hat',angel:'Weeping Angel',obelisk:'Gold Obelisk',anchor:'Anchor',cart:'Ore Cart',reel:'Film Reel',wreck:'Burnt-out Car',pike:'Skull on a Pike',mausoleum:'Mausoleum',glitch:'Missing Texture',tiny:'Tiny Grave',bones:'Skull & Crossbones',eye:'The Watching Eye'};
 const BLOODS={map:['The land’s own',null],crimson:['Crimson','#a00c18'],ichor:['Black Ichor','#16101a'],rot:['Green Rot','#4a7a1a'],ecto:['Ectoplasm','#3ac8ff'],oil:['Lamp Oil','#3a2a12'],gold:['Gold Dust','#ffcf4a'],confetti:['Confetti','*']};
 const TITLES={};// filled from ACH rewards below
 
@@ -3372,6 +3396,13 @@ const ACH=[
  {id:'minimal',cat:'skill',n:'Minimalist',gl:'▫',t:[1],live:1,v:c=>RUN(c)&&c.T>=900&&c.pl.weapons.length===1?1:0,d:'Survive 15:00 with a single weapon'},
  {id:'passive',cat:'skill',n:'Passive Aggressive',gl:'∅',t:[1],live:1,v:c=>RUN(c)&&c.T>=900&&!c.pl.passives.length?1:0,d:'Survive 15:00 without a single passive'},
  {id:'glass',cat:'skill',n:'Glass Cannon',gl:'♢',t:[1],live:1,v:c=>RUN(c)&&c.T>=1200&&c.pl.loc&&relOn().includes('deadhand')&&c.R.hpMax<=80?1:0,d:'Survive 20:00 with Dead Man’s Hand and never more than 80 max HP'},
+ {id:'c_moon',cat:'cursed',cur:1,curse:'bloodmoon',n:'Under a Blood Moon',gl:'◐',t:[600,1200],live:1,v:c=>RUN(c)&&curOn('bloodmoon')&&curW('bloodmoon')?c.T:0,d:'Survive with the Blood Moon curse',fmt:'t',rw:{1:{title:'Moon-Mad'},2:{comp:'moonwolf'}}},
+ {id:'c_bone',cat:'cursed',cur:1,curse:'brittle',n:'Bag of Bones',gl:'⚚',t:[600,1200],live:1,v:c=>RUN(c)&&curOn('brittle')?c.T:0,d:'Survive with the Brittle Bones curse',fmt:'t',rw:{1:{title:'Bag of Bones'},2:{grave:'bones'}}},
+ {id:'c_famine',cat:'cursed',cur:1,curse:'famine',n:'Lean Times',gl:'⌀',t:[600,1200],live:1,v:c=>RUN(c)&&curOn('famine')?c.T:0,d:'Survive with the Famine curse',fmt:'t',rw:{1:{title:'Starveling'},2:{comp:'vulture'}}},
+ {id:'c_haunt',cat:'cursed',cur:1,curse:'haunted',n:'Haunted',gl:'☾',t:[600,1200],live:1,v:c=>RUN(c)&&curOn('haunted')&&curW('haunted')?c.T:0,d:'Survive with the Haunted curse',fmt:'t',rw:{1:{title:'Haunted'},2:{comp:'banshee'}}},
+ {id:'c_omen',cat:'cursed',cur:1,curse:'omen',n:'Into the Dark',gl:'◉',t:[600,1200],live:1,v:c=>RUN(c)&&curOn('omen')?c.T:0,d:'Survive with the Dark Omen curse',fmt:'t',rw:{1:{title:'Night-Blind'},2:{grave:'eye'}}},
+ {id:'c_lead',cat:'cursed',cur:1,curse:'leaden',n:'Slow and Steady',gl:'⊥',t:[600,1200],live:1,v:c=>RUN(c)&&curOn('leaden')?c.T:0,d:'Survive with the Lead Boots curse',fmt:'t',rw:{1:{title:'Slowpoke'},2:{comp:'snail'}}},
+ {id:'c_two',cat:'cursed',cur:1,n:'Twice Damned',gl:'⛧',t:[900],live:1,v:c=>RUN(c)&&relOn().filter(r=>CURSES[r]).length>=2?c.T:0,d:'Survive with two curses at once',fmt:'t',rw:{1:{title:'Twice Damned'}}},
  {id:'reapdodge',cat:'skill',n:'Dead Man Walking',gl:'⚰',t:[60,180,300],live:1,v:c=>c.R?c.R.reapT||0:0,d:'Stay alive with the Reaper hunting you',fmt:'t',rw:{3:{title:'Death Dodger'}}},
  {id:'reaper',cat:'skill',hid:1,n:'Death, Defeated',gl:'☠',t:[1],live:1,v:c=>(c.R&&c.R.reaper)||c.L.reaper>0?1:0,d:'Kill the Grim Reaper',hint:'Some things aren’t meant to die.',rw:{1:{comp:'reaper',title:'Reaper’s Bane'}}},
  {id:'marshal',cat:'skill',n:'Marshal Law',gl:'✪',t:[1],live:1,v:c=>RUN(c)&&G&&(G.marshN>=4||(G.marshN>=3&&!G.mar))&&!c.R.marshHit?1:0,d:'Dodge every shot from three visits by the Marshal',rw:{1:{comp:'marshal'}}},
@@ -3416,7 +3447,7 @@ const ACH=[
  {id:'convoy',cat:'coop',n:'Convoy',gl:'⛟',t:[1],live:1,v:c=>c.R&&c.R.convoy?1:0,d:'Four riders, four cars, all at once'},
  {id:'chatty',cat:'coop',n:'Chatty',gl:'☏',t:[1800],v:c=>c.L.voiceT,d:'Half an hour in voice chat during runs',fmt:'t'},
 ];
-const ACHCAT={grind:'The Frontier Ledger',meta:'Not Okay',skill:'Sharpshooting',map:'Local Colour',rider:'The Crew',wanted:'Wanted',coop:'The Posse'};
+const ACHCAT={cursed:'Cursed Ground',grind:'The Frontier Ledger',meta:'Not Okay',skill:'Sharpshooting',map:'Local Colour',rider:'The Crew',wanted:'Wanted',coop:'The Posse'};
 const ACHI={};for(const a of ACH){ACHI[a.id]=a;for(const k in a.rw||{})if(a.rw[k].title)TITLES[a.rw[k].title]=a.id}
 function achName(a,t){return a.n+(a.t.length>1?' '+TIERN[t]:'')}
 function achPts(a,t){if(a.pts)return a.pts;if(a.t.length>1)return TIERP[t];return a.cur?15:a.hid?15:10}
@@ -3447,7 +3478,7 @@ function achWhy(a,t){const g=a.t[Math.max(0,t-1)];return(g>1?`<i>${fmtV(a,g)}</i
 function achChime(kind){if(!SV.snd||!AC||AC.state!=='running')return;const t=AC.currentTime;if(kind==='cur'){tone(330,t,.22,'triangle',.05);tone(311,t+.16,.4,'triangle',.05)}else{tone(784,t,.14,'triangle',.05);tone(1175,t+.12,.34,'triangle',.05)}}
 
 // one-off welcome: what an old save had already earned
-function backfill(){if(!SV.ach)return;const got=achCheck('meta');if(!SV.bf){SV.bf=1;save();if(got.length)BFSHOW=got}}
+function backfill(){if(SV.fangNote){delete SV.fangNote;save();setTimeout(()=>achToast({kind:'bty',gl:'⟆',small:'RELIC RETIRED · +5000 COINS',name:'Vampire Fang refunded',desc:'Its slot is free. Try a <i>Curse</i>: harder runs, unlocks you can’t get anywhere else.'}),1400)}if(!SV.ach)return;const got=achCheck('meta');if(!SV.bf){SV.bf=1;save();if(got.length)BFSHOW=got}}
 let BFSHOW=null;
 
 // fold a finished run into the lifetime record, then check everything
@@ -3643,6 +3674,10 @@ const PETS={
  crab:{r:['....wwwww.......','...wwwwwww......','...wkwwwkw..r.r.','...wwwkwww..r.r.','...wwwwwwwrrrrr.','....wkwkwrrrrrr.','.....rr.rr.rr...','....r..r..r..r..']},
  phoenix:{hop:1,r:['....r.r.....','...rrorr....','...ooooo....','..ooyoeo....','..oooooos...','.ooooooo....','oooyyyoo....','ro.ooooo....','r...o.o.....'],glow:'#ff8a2a'},
  reaper:{fly:1,ghost:1,r:['.......sssss.','....kkk....ss','...kkkkk...b.','..kkwwwkk..b.','..kkiwikk..b.','..kkwkwkk.wb.','..kkkkkkkkwb.','..kkkkkkk..b.','..kkkkkkk..b.','.kkkkkkkkk.b.','.k.kk.kk.k.b.'],glow:'#a87aff'},
+ moonwolf:{r:['...S.S........','..SSSSS.......','.SSrSSS.......','sSSSSSS.......','..SSSSSSSSSS.S','...SSSSSSSSSSs','...SSSSSSSSS..','...SS.S..S.SS.','...S..S..S..S.'],glow:'#ff3a3a'},
+ vulture:{hop:1,r:['....hhh.....','...hpph.....','...ppkp.....','..www.......','.hhhhhh.....','hhhhhhhh....','hhhhhhhhh...','.hhhhhhhhh..','...hhhh.hhh.','....t.t.....','....t.t.....']},
+ banshee:{fly:1,ghost:1,r:['...wwww...','..wwwwww..','.wwkwwkww.','.wwwwwwww.','.wwwkkwww.','..wwwwww..','.wwwwwwww.','wwwwwwwwww','w.ww.ww.w.','..w...w...'],glow:'#c8e0ff'},
+ snail:{r:['.......ooo....','......oyyyo...','.....oyoooyo..','k.k..oyoyoyo..','f.f..oyooyyo..','ffff.ooyyyo...','fffffffooofff.','.ffffffffffff.']},
  marshal:{fly:1,ghost:1,r:['....kkkk....','..kkkkkkkk..','...xxxxxx...','..xxkxxkxx..','..xxxxxxxx..','..xxyxxxxx..','..xxxxxxxx..','..xx.xx.xx..','..x..x...x..'],glow:'#3aff9a'},
  goose:{r:['..........yy....','.........yyyy...','.........yeyyoo.','..........yy....','..........yy....','..yyyyyyyyyy....','.yyyyyyyyyy.....','yyyyyyyyyy......','.yyyyyyyy.......','....o..o........','...oo.oo........'],glow:'#ffd040'},
  prairie:{hop:1,r:['...tttt..','..tettt..','..tttnt..','...ttt...','..ttttt..','.tttattt.','.t.tat.t.','...tat...','...ttt...','..tt.tt..']},
@@ -3665,6 +3700,8 @@ const GRAVE_ART={
  pike:['....wwww....','...wwwwww...','...wkwwkw...','...wwwwww...','....wkwk....','.....bb.....','.....bb.....','.....bb.....','.....bb.....','...dddddd...','.dddddddddd.'],
  mausoleum:['.....SS.....','....SSSS....','..SSSSSSSS..','.SSSSSSSSSS.','.s.s.ss.s.s.','.s.s.kk.s.s.','.s.s.kk.s.s.','.s.s.kk.s.s.','SSSSSSSSSSSS'],
  glitch:['mmkkmmkkmmkk','mmkkmmkkmmkk','kkmmkkmmkkmm','kkmmkkmmkkmm','mmkkmmkkmmkk','mmkkmmkkmmkk','kkmmkkmmkkmm','kkmmkkmmkkmm'],
+ bones:['....wwww....','...wwwwww...','...wkwwkw...','...wwwwww...','....wkwk....','w..........w','.ww......ww.','...ww..ww...','.....ww.....','...ww..ww...','.dddddddddd.'],
+ eye:['....SSSS....','...SSSSSS...','..SSwwwwSS..','.SSwwuuwwSS.','.SSwuKKuwSS.','.SSwwuuwwSS.','..SSwwwwSS..','...SSSSSS...','....SSSS....','....SSSS....','.dddddddddd.'],
  tiny:['.SSSSSSSS...','SSSSSSSSSS..','SSSSSSSSSS..','SSSSSSSSSS..','SSSSSSSSSS..','SSSSSSSs.ss.','SSSSSSS.ssss','SSSSSSS.ssss','dddddddddddd'],
 };
 const PIXC={};
@@ -3799,7 +3836,7 @@ function drawHuntW(){const H=G.hunt;if(!H||H.won)return;ctx.textAlign='center';c
 function drawHuntHUD(c){const Q=G.hunt;if(!Q||Q.won)return;const e=Q.seen&&!Q.seen.dead?Q.seen:null;
  if(e&&Q.arrowT>0){const sx=(e.x-cam.x)*ZOOM+W/2,sy=(e.y-cam.y)*ZOOM+H/2;if(sx<0||sx>W||sy<0||sy>H){const a=Math.atan2(sy-H/2,sx-W/2),m=40,ex=clamp(sx,m,W-m),ey=clamp(sy,m+SAFE_T+110,H-m-70);c.save();c.translate(ex,ey);c.globalAlpha=Math.min(1,Q.arrowT)*(.75+.25*Math.sin(TT*6));c.fillStyle='#ff5a4a';c.beginPath();c.arc(0,0,15,0,TAU);c.fill();c.fillStyle='#2a0a06';c.font='900 15px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('$',0,1);c.rotate(a);c.fillStyle='#ff5a4a';c.beginPath();c.moveTo(27,0);c.lineTo(17,-7);c.lineTo(17,7);c.fill();c.restore();c.globalAlpha=1}}
  c.font='800 11px '+FONT;c.textAlign='center';c.textBaseline='middle';const act=['instaT','rapidT','invT'].some(k=>P[k]>0),y=SAFE_T+8+(act?106:82),t='WANTED · '+Q.w.name+(Q.rule?' · '+RULEI[Q.rule].n:''),tw=c.measureText(t).width+18;rrect(c,W/2-tw/2,y-10,tw,20,9);c.fillStyle='rgba(40,8,6,.72)';c.fill();c.fillStyle='#ffb0a0';c.fillText(t,W/2,y+.5)}
-function drawFog(){if(!ruleOn('fog'))return;ctx.setTransform(DPR,0,0,DPR,0,0);const r=170*ZOOM,g=ctx.createRadialGradient(W/2,H/2-10,r*.35,W/2,H/2-10,r*1.5);g.addColorStop(0,'rgba(4,3,3,0)');g.addColorStop(1,'rgba(4,3,3,.97)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+function drawFog(){if(!ruleOn('fog')&&!curOn('omen'))return;ctx.setTransform(DPR,0,0,DPR,0,0);const r=170*ZOOM,g=ctx.createRadialGradient(W/2,H/2-10,r*.35,W/2,H/2-10,r*1.5);g.addColorStop(0,'rgba(4,3,3,0)');g.addColorStop(1,'rgba(4,3,3,.97)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
 
 
 // ================= input

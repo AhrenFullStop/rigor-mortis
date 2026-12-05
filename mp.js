@@ -1175,7 +1175,8 @@ function worldState(pl) {
         Math.round(v.hp), (v.wreck ? 1 : 0) | (v.burn > 0 ? 2 : 0) | (v.lit ? 4 : 0)]);
       if (out.length > 60) break;
     }
-    w.c = { heat: Math.round(c.heat * 10) / 10, ring: c.ring, rt: Math.round(c.ringT), mw: c.mowed, cars: out };
+    w.c = { heat: Math.round(c.heat * 10) / 10, ring: c.ring, rt: Math.round(c.ringT), mw: c.mowed, cars: out,
+      lk: c.lkp ? [Math.round(c.lkp.x), Math.round(c.lkp.y)] : null, sn: (c.seenT > 0 ? 1 : 0) | (c.out ? 2 : 0) };
   } else {
     const k = G.kino;
     if (!k) return null;
@@ -1207,6 +1208,7 @@ function applyWorld(w) {
   if (w.c && G.city) {
     const ct = G.city;
     ct.heat = w.c.heat; ct.ring = w.c.ring; ct.ringT = w.c.rt; ct.mowed = w.c.mw;
+    ct.lkp = w.c.lk ? { x: w.c.lk[0], y: w.c.lk[1] } : null; ct.seenT = (w.c.sn & 1) ? 1 : 0; ct.out = (w.c.sn & 2) ? 1 : 0;
     for (const r of w.c.cars) {
       const v = ct.cars[r[0]];
       if (!v || v === G.me.drv) continue;

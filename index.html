@@ -473,6 +473,45 @@ h2.ser{font-size:18px}
 #maps .phead h2{white-space:nowrap;font-size:clamp(15px,4.6vw,20px)}
 #maps .row .btn{flex:1}
 @media (max-height:700px){.statc canvas{width:40px;height:40px}.statc{padding:5px 12px 5px 6px}.doll .pwr .perk{display:none}.slot .sic{width:50px;height:50px}.slots{gap:6px}.slot{width:54px}}
+
+/* ===== level-up: rarity cards that flip in */
+#lvlTitle.pop{animation:ttPop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes ttPop{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+.lvc{perspective:1000px;gap:11px;padding:8px 10px 14px;margin:-8px -10px -10px}
+.lvc .card{position:relative;display:block;padding:0;border:0;background:none;transform-style:preserve-3d;animation:cFlip .6s cubic-bezier(.25,1.25,.4,1) both;animation-delay:calc(var(--i)*.16s + .1s)}
+.lvc .card:hover,.lvc .card:active{background:none;transform:none}
+@keyframes cFlip{0%{transform:rotateY(180deg) translateY(14px) scale(.85);opacity:0}20%{opacity:1}100%{transform:none;opacity:1}}
+.lvc .cfa{position:relative;display:flex;gap:13px;align-items:center;padding:12px 14px 12px 16px;border-radius:16px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+ background:linear-gradient(100deg,color-mix(in srgb,var(--rc) 22%,#1b1411) 0%,#17110f 58%);border:1.5px solid color-mix(in srgb,var(--rc) 55%,transparent);
+ box-shadow:0 10px 24px rgba(0,0,0,.5),inset 0 0 24px color-mix(in srgb,var(--rc) 12%,transparent);transition:transform .15s,box-shadow .15s}
+.lvc .cfa::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--rc);box-shadow:0 0 14px var(--rc)}
+.lvc .card:hover .cfa{transform:translateY(-2px);box-shadow:0 14px 28px rgba(0,0,0,.55),0 0 18px color-mix(in srgb,var(--rc) 35%,transparent),inset 0 0 24px color-mix(in srgb,var(--rc) 16%,transparent)}
+.lvc .card:active .cfa{transform:scale(.98)}
+.lvc .cbk{position:absolute;inset:0;border-radius:16px;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--rc) 30%,transparent),transparent 60%),repeating-linear-gradient(45deg,#261b16 0 9px,#1c1411 9px 18px);border:1.5px solid color-mix(in srgb,var(--rc) 45%,rgba(255,207,106,.3))}
+.lvc .cbk span{font-size:26px;color:var(--rc);text-shadow:0 0 14px var(--rc)}
+.cic{position:relative;flex:none;width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc,#fff) 26%,transparent),rgba(0,0,0,.45));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rc,#fff) 55%,transparent),0 0 16px color-mix(in srgb,var(--rc,#fff) 30%,transparent)}
+.cic img{width:46px!important;height:46px!important}
+.rar{font-size:10px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--rc);text-shadow:0 0 10px color-mix(in srgb,var(--rc) 60%,transparent);line-height:1.2}
+.lvc .cnm b{font-size:16.5px}
+.lvc .fx{position:absolute;inset:0;pointer-events:none;border-radius:16px;background:radial-gradient(circle at 20% 50%,var(--rc),transparent 70%);opacity:0;mix-blend-mode:screen;animation:cFx .7s ease-out both;animation-delay:calc(var(--i)*.16s + .42s)}
+@keyframes cFx{0%{opacity:0}25%{opacity:.55}100%{opacity:0}}
+/* epic and legendary: a moving shine, and legendary breathes */
+.lvc .r4 .cfa::after,.lvc .r5 .cfa::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.2),transparent);transform:skewX(-18deg);animation:cShine 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*.16s + .8s)}
+@keyframes cShine{0%{left:-60%}55%,100%{left:130%}}
+.lvc .r5 .cfa{animation:cLeg 1.6s ease-in-out infinite;animation-delay:calc(var(--i)*.16s + .7s)}
+@keyframes cLeg{0%,100%{box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 10px color-mix(in srgb,var(--rc) 30%,transparent),inset 0 0 24px color-mix(in srgb,var(--rc) 14%,transparent)}50%{box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 26px color-mix(in srgb,var(--rc) 65%,transparent),inset 0 0 30px color-mix(in srgb,var(--rc) 24%,transparent)}}
+.lvc .r5 .cbk{animation:cRattle .32s ease-in-out 2;animation-delay:calc(var(--i)*.16s)}
+@keyframes cRattle{0%,100%{transform:rotateY(180deg)}25%{transform:rotateY(180deg) rotate(-3deg)}75%{transform:rotateY(180deg) rotate(3deg)}}
+.lvc .r0 .cfa{filter:saturate(.4) brightness(.85)}
+/* the pick */
+.lvc.done .card{pointer-events:none}
+.lvc .card.picked{animation:cPick .3s cubic-bezier(.2,1.4,.4,1) both;z-index:2}
+.lvc .card.picked .fx{animation:cFx .35s ease-out both;animation-delay:0s}
+@keyframes cPick{0%{transform:none}45%{transform:scale(1.07)}100%{transform:scale(1.03)}}
+.lvc .card.gone{animation:cGone .26s ease-in both}
+@keyframes cGone{to{opacity:0;transform:translateY(10px) scale(.92)}}
+@media (prefers-reduced-motion:reduce){.lvc .card,.lvc .cfa,.lvc .cfa::after,.lvc .cbk,.lvc .fx{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2870,13 +2909,25 @@ function genOptions(){const pool=[];
  while(out.length<n&&pool.length){let s=0;for(const o of pool)s+=o.w;let v=R()*s,i=0;for(;i<pool.length;i++){v-=pool[i].w;if(v<=0)break}out.push(pool.splice(Math.min(i,pool.length-1),1)[0])}
  {const pd=Math.max(.03,.1-((S?S.luck:1)-1)*.08);for(let i=0;i<out.length;i++)if(R()<pd)out[i]=R()<.5?{t:'dud'}:{t:'pocket',v:2+((R()*7)|0)}}
  if(!out.length)out.push({t:'heal'},{t:'gold'});for(const o of out)o.roll=o.t==='dud'||o.t==='pocket'?0:(o.t==='p'||o.t==='np')&&PFIX[PASS[o.id].stat]?1:rollQ();return out}
+// Rarity is just the roll, read as a tier. With no luck, roughly: common 35%,
+// uncommon 42%, rare 16%, epic 6%, legendary 1%; luck pushes it up.
+const RAR=[['Common','#c9bda9'],['Uncommon','#6fe39a'],['Rare','#5ab4ff'],['Epic','#c77dff'],['Legendary','#ffb43a']];
+function rarOf(o){if(o.t==='dud')return -1;if(o.t==='nw')return 1;if(o.t==='pocket'||o.t==='heal'||o.t==='gold')return 0;if((o.t==='p'||o.t==='np')&&PFIX[PASS[o.id].stat])return 1;const m=o.roll||1;return m>=1.32?4:m>=1.24?3:m>=1.12?2:m>=.95?1:0}
+function rarInfo(o){const k=rarOf(o);return k<0?{k,n:'Junk',c:'#7a6e64'}:{k,n:RAR[k][0],c:RAR[k][1]}}
 function cardHTML(o){let id=o.id,name='',lvl='',desc='',hint='';
  if(o.t==='w'||o.t==='nw'){const d=WEAP[id],w=P.weapons.find(x=>x.id===id);name=d.name;const hasP=P.passives.find(p=>p.id===d.pair);if(o.t==='nw'){lvl='NEW';desc=d.info;hint=`Awakens into ${d.evo.name}: reach Lv 8, carry ${PASS[d.pair].name}${hasP?' ✓':''}, open a strongbox`}else{lvl='Lv '+(w.lv+1);desc=upText(rollUp(wUp(id,w.lv-1),o.roll||1));if(!w.evo&&w.lv+1>=8)hint=hasP?`Lv 8 reached with ${PASS[d.pair].name} ✓ · next strongbox awakens ${d.evo.name}`:`Lv 8 ready · also needs ${PASS[d.pair].name} to awaken ${d.evo.name}`;else if(!w.evo&&w.lv+1>=6)hint=`Awakens at Lv 8 with ${PASS[d.pair].name}${hasP?' ✓':''}`}}
  else if(o.t==='p'||o.t==='np'){const d=PASS[id],p=P.passives.find(x=>x.id===id);name=d.name;lvl=o.t==='np'?'NEW':'Lv '+(p.lv+1);desc=PFIX[d.stat]?d.fmt:rollFmt(d.fmt,o.roll||1);const ew=P.weapons.find(w=>WEAP[w.id].pair===id&&!w.evo);if(ew){const wd=WEAP[ew.id];hint=o.t==='np'?(ew.lv>=8?`Your ${wd.name} is Lv ${ew.lv}: take this, then a strongbox awakens ${wd.evo.name}`:`Pairs with your ${wd.name}: awakens ${wd.evo.name} at Lv 8 (now Lv ${ew.lv})`):''}}
  else if(o.t==='dud'){id='dud';name='Empty Holster';desc='Nothing in here. Bad luck.'}else if(o.t==='pocket'){id='pocket';name='Loose Change';desc='+'+o.v+' coins'}else if(o.t==='heal'){id='heal';name='Ripe Fruit';desc='Restore '+Math.round(30*(o.roll||1))+' HP'}else{id='gold';name='Coin Pouch';desc='+'+Math.round(25*(o.roll||1))+' coins'}
  const rolled=o.roll&&o.t!=='nw'&&!((o.t==='p'||o.t==='np')&&PFIX[PASS[o.id].stat]),[tn,tc]=rolled?ROLLT(o.roll):['',''];
- return`<img src="${icon(id).url}" alt=""><div class="ct"><div class="cnm"><b>${name}</b><span class="lv ${lvl==='NEW'?'new':''}">${lvl}</span></div><div class="cd">${desc}</div>${rolled?`<div class="rq" style="--q:${tc}"><span class="rb"><i style="width:${Math.round(clamp((o.roll-.6)/.8,.04,1)*100)}%"></i></span><span class="rt">${tn} · ${Math.round(o.roll*100)}%</span></div>`:''}${hint?`<div class="ch">${hint}</div>`:''}</div>`}
-function openLevelUp(){if(ruleOn('butter')){const o0=genOptions(),o=o0[(R()*o0.length)|0];P.pending--;applyOpt(o);if(P.rt)P.rt.rrLv=0;banner('Butterfingers',optName(o));sfx('lvl');return}if(MP.on)G.pick=1;else mode='lvl';P.opts=genOptions();const L=$('lvlCards');L.innerHTML='';P.opts.forEach((o,i)=>{const d=document.createElement('div');d.className='card';d.style.animationDelay=i*.05+'s';d.innerHTML=cardHTML(o);d.onclick=()=>choose(o);L.appendChild(d)});
+ const ri=rarInfo(o);
+ return`<span class="cic" style="--rc:${ri.c}"><img src="${icon(id).url}" alt=""></span><div class="ct"><div class="rar" style="--rc:${ri.c}">${ri.n}</div><div class="cnm"><b>${name}</b><span class="lv ${lvl==='NEW'?'new':''}">${lvl}</span></div><div class="cd">${desc}</div>${hint?`<div class="ch">${hint}</div>`:''}</div>`}
+function revealSfx(k,dl){if(!SV.snd||!AC||AC.state!=='running')return;const t=AC.currentTime+dl,f=[392,523,659,784,1047][Math.max(0,k)]||330;tone(f,t,.12,'triangle',.05);if(k>=3)tone(f*1.5,t+.07,.18,'sine',.045);if(k>=4){tone(f*2,t+.15,.3,'sine',.05);tone(f*1.25,t+.15,.3,'triangle',.03)}}
+function pickSfx(k){if(!SV.snd||!AC||AC.state!=='running')return;const t=AC.currentTime;tone(330,t,.08,'square',.035,660);tone(880+Math.max(0,k)*90,t+.06,.16,'triangle',.05)}
+function openLevelUp(){if(ruleOn('butter')){const o0=genOptions(),o=o0[(R()*o0.length)|0];P.pending--;applyOpt(o);if(P.rt)P.rt.rrLv=0;banner('Butterfingers',optName(o));sfx('lvl');return}if(MP.on)G.pick=1;else mode='lvl';P.opts=genOptions();const L=$('lvlCards');L.innerHTML='';L.className='cards scroll lvc';let picking=0;
+ P.opts.forEach((o,i)=>{const ri=rarInfo(o),d=document.createElement('div');d.className='card r'+(ri.k+1);d.style.setProperty('--rc',ri.c);d.style.setProperty('--i',i);
+  d.innerHTML=`<div class="cfa">${cardHTML(o)}<i class="fx"></i></div><div class="cbk"><span>✦</span></div>`;
+  d.onclick=()=>{if(picking)return;picking=1;L.classList.add('done');d.classList.add('picked');for(const x of L.children)if(x!==d)x.classList.add('gone');pickSfx(ri.k);setTimeout(()=>choose(o),300)};L.appendChild(d);revealSfx(ri.k,.1+i*.16+.36)});
+ const tt=$('lvlTitle');tt.classList.remove('pop');void tt.offsetWidth;tt.classList.add('pop');
  $('lvlTitle').textContent='Level '+(P.lv-P.pending+1)+'!';const rb=$('lReroll');rb.textContent='Reroll ('+P.rerolls+')';rb.disabled=P.rerolls<=0;show('lvl');sfx('lvl')}
 function applyOpt(o){switch(o.t){case'w':{const w=P.weapons.find(x=>x.id===o.id);(w.rolls=w.rolls||[])[w.lv-1]=o.roll||1;w.lv++;wcalc(w);break}case'nw':addWeapon(o.id);break;case'p':{const p=P.passives.find(x=>x.id===o.id);(p.rolls=p.rolls||Array(p.lv).fill(1)).push(o.roll||1);p.lv++;break}case'np':P.passives.push({id:o.id,lv:1,rolls:[o.roll||1]});break;case'dud':break;case'pocket':P.coins+=o.v;break;case'heal':heal(Math.round(30*(o.roll||1)));break;case'gold':P.coins+=Math.round(25*(o.roll||1));break}refreshStats()}
 function choose(o){if(mode!=='lvl'&&!(G&&G.pick))return;if(P.rt){if(P.rt.rrLv>0&&P.rerolls<=0&&P.opts&&P.opts[0]===o)P.rt.indec=1;P.rt.rrLv=0}applyOpt(o);P.pending--;if(MP.hook.chose)MP.hook.chose(o);afterModal()}

@@ -873,8 +873,8 @@ function hostApplyPick(from, d) {
 // ---------------------------------------------------------------- wire format
 // ids
 const ETYPE = Object.keys(ETYPES);
-const PKIND = ['bolt', 'shard', 'arc', 'pulse', 'pool', 'ray', 'dyn', 'btl', 'ice', 'storm', 'hole', 'ball', 'msh'];
-const FXK = ['nova', 'zap', 'beam', 'lash', 'muzzle', 'say'];
+const PKIND = ['bolt', 'shard', 'arc', 'pulse', 'pool', 'ray', 'dyn', 'btl', 'ice', 'storm', 'hole', 'ball', 'dart', 'fire', 'boom', 'bee', 'saw', 'trap', 'met', 'msh'];
+const FXK = ['nova', 'zap', 'beam', 'lash', 'muzzle', 'say', 'hand', 'dice'];
 const PICKK = ['coin', 'heal', 'magnet', 'bomb', 'chest', 'insta', 'rapid', 'invuln', 'oil'];
 const CARKEYS = typeof CARK !== 'undefined' ? Object.keys(CARK) : ['sedan'];
 
@@ -955,6 +955,7 @@ function writeSnap(pl) {
     u8(Math.max(0, Math.min(255, Math.round(e.hp / e.mhp * 255))));
     u8(Math.max(1, Math.min(255, Math.round(e.sc * 32))));
     u8((e.elite || 0) | (e.fl > 0 ? 4 : 0) | (e.frz > 0 ? 8 : 0) | (e.cop ? (e.cop === 2 ? 48 : 16) : 0) | (e.fc < 0 ? 64 : 0) | (e.boss ? 128 : 0));
+    u8((e.psn > 0 ? 1 : 0) | (e.brn > 0 ? 2 : 0) | (e.chm > 0 ? 4 : 0));   // poisoned, burning, a traitor
     nE++;
     if (o > buf.byteLength - 4096) break;
   }
@@ -1065,11 +1066,11 @@ function readSnap(dv) {
   }
   const nE = u16();
   for (let i = 0; i < nE; i++) {
-    const id = u16(), tb = u8(), x = rx(), y = ry(), hpf = u8() / 255, sc = u8() / 32, f = u8();
+    const id = u16(), tb = u8(), x = rx(), y = ry(), hpf = u8() / 255, sc = u8() / 32, f = u8(), sf = u8();
     s.enemies.push({
       id, type: ETYPE[tb & 31] || 'crawler', pod: !!(tb & 32), ghost: !!(tb & 64), dash: !!(tb & 128),
       x, y, hpf, sc, elite: f & 3, fl: !!(f & 4), frz: !!(f & 8), cop: (f & 48) === 48 ? 2 : (f & 48) === 16 ? 1 : 0,
-      fc: (f & 64) ? -1 : 1, boss: !!(f & 128),
+      fc: (f & 64) ? -1 : 1, boss: !!(f & 128), psn: sf & 1, brn: (sf >> 1) & 1, chm: (sf >> 2) & 1,
     });
   }
   const nG = u16();
@@ -1403,6 +1404,7 @@ function applySnap(dt) {
     o.sc = e.sc; o.r = (ETYPES[e.type] ? ETYPES[e.type].r : 12) * e.sc;
     o.mhp = 100; o.hp = e.hpf * 100;
     o.elite = e.elite; o.fl = e.fl ? .09 : 0; o.frz = e.frz ? 1 : 0; o.cop = e.cop; o.fc = e.fc;
+    o.psn = e.psn; o.brn = e.brn; o.chm = e.chm;
     o.dead = 0; o.vx = e.dash ? (e.fc > 0 ? 1 : -1) : 0;
     G.enemies.push(o); next.set(e.id, o);
   }

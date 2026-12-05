@@ -23,6 +23,10 @@ Twenty-one hireable riders beyond the original four: parody versions of pop-cult
 
 Companions fight now as well: every second or so they nip the nearest zombie for a couple of points of damage. It's for the feel of it, not the numbers.
 
+## The black-market Armory
+
+Twelve weapons only show up in the Armory, never in a run, until a rider buys them there. The level-up pool only offers what the current rider owns (`SV.chars[id].wpn`). The weapons are Poison Darts, Flamethrower, Traitor's Hex (the zombie it hits fights for you for a while), Bear Traps, Boomerang, Gatling Gun, Bee Swarm, Grave Hands, Ricochet Saw, Meteor Shower, Dice of Fate and Shrink Ray. Each has a pair and an Awakening like the originals. Poison, burning and the traitor charm are enemy statuses (`psn`, `brn`, `chm`). `statTick` runs them on the host, and they go to guests as one extra status byte per enemy. The new shots are projectile kinds `dart fire boom bee saw trap met` in `PKIND`, and `hand`/`dice` in `FXK`.
+
 ## Co-op
 
 Up to four riders share one run. The game is still the same single-player game when the

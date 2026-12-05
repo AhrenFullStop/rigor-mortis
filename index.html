@@ -58,6 +58,7 @@ h3{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)
 .tags{display:flex;gap:5px;flex-wrap:wrap}.tags span{font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.07);color:#cfd8cf}
 .lock{font-size:12px;color:#ffb8a8;margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wpnlist{display:flex;gap:7px;flex-wrap:wrap}
+.wbtns{display:flex;flex-direction:column;gap:4px;align-items:stretch}.btn.ban.off{background:#5a1e22;border-color:#a0383e;color:#ffc0c0}
 .chip{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border-radius:12px;border:1.5px solid var(--line);background:rgba(255,255,255,.04);font-size:13px;font-weight:800;cursor:pointer}
 .chip img{width:28px;height:28px}.chip.sel{border-color:var(--acc);background:rgba(255,211,107,.08)}
 /* cards */
@@ -3385,7 +3386,7 @@ function makeThumb(i){const sm=SV.map,cx=cam.x,cy=cam.y,M=MAPS[i],z0=ZOOM;SV.map
  SNAP=0;SV.map=sm;cam.x=cx;cam.y=cy;ZOOM=z0;VW=W/ZOOM;VH=H/ZOOM}
 // ================= version: shown on the title screen; version.json on the site says what is live.
 // Releasing: bump APP_V here, "v" in version.json and V in sw.js together (see CLAUDE.md).
-const APP_V='2026.12.05-3';let VERCHK=0,VERNEW='';
+const APP_V='2026.12.05-4';let VERCHK=0,VERNEW='';
 function verPaint(){const t=$('tVerTxt'),b=$('tUpd');if(!t)return;t.textContent='v'+APP_V+(VERNEW?'':VERCHK>1?' · up to date':'');b.hidden=!VERNEW;if(VERNEW)b.textContent='v'+VERNEW+' is out · tap to update'}
 function verCheck(force){const now=Date.now();if(!force&&now-VERCHK<5*60e3)return;VERCHK=now;if(location.protocol==='file:'){verPaint();return}
  fetch('version.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const v=j&&typeof j.v==='string'?j.v:'';VERNEW=v&&v>APP_V?v:'';verPaint()}).catch(()=>verPaint())}
@@ -3445,10 +3446,11 @@ function renderShop(){const id=LOOK,C=CHARS[id],o=SV.chars[id],own=o.own,pw=POWE
   if(o.spent>0){const r=document.createElement('div');r.className='row';r.style.marginTop='6px';r.innerHTML=`<button class="btn sm">Refund ${C.name} (${o.spent})</button>`;r.firstChild.onclick=()=>{SV.coins+=o.spent;o.spent=0;o.pu={};save();TRm=traits();toast('Refunded.');renderShop()};L.appendChild(r)}}
  else if(SHEET==='arm'){for(const wid in WEAP){const d0=WEAP[wid],own=o.wpn.includes(wid),c=WCOST[wid]||0,d=document.createElement('div');d.className='item';
    const mt=mastLv(wid),mc=MCOST[mt];
-   d.innerHTML=`<img src="${icon(wid).url}" alt=""><div class="meta"><b>${d0.name}${wid===C.sig?' <span class="lvtag">Signature</span>':''}</b><small>${d0.info}</small><em>Awakens into ${d0.evo.name} with ${PASS[d0.pair].name}</em></div>${own?`<button class="btn sm buy" ${o.start===wid?'disabled':''}>${o.start===wid?'Starting':'Start with'}</button>`:`<button class="btn sm buy" ${SV.coins<c?'disabled':''}><span class="coin"></span>${c}</button>`}<div class="mst"><span class="pips">${Array.from({length:MMAX},(_,i)=>`<i class="${i<mt?'on':''}"></i>`).join('')}</span><span class="mtx">Mastery · ${mastText(wid)}</span><button class="btn sm mbuy" ${mt>=MMAX||SV.coins<mc?'disabled':''}>${mt>=MMAX?'Mastered':`<span class="coin"></span>${mc}`}</button></div>`;d.classList.add('wpi');
+   d.innerHTML=`<img src="${icon(wid).url}" alt=""><div class="meta"><b>${d0.name}${wid===C.sig?' <span class="lvtag">Signature</span>':''}</b><small>${d0.info}</small><em>Awakens into ${d0.evo.name} with ${PASS[d0.pair].name}</em></div>${own?`<span class="wbtns"><button class="btn sm buy" ${o.start===wid?'disabled':''}>${o.start===wid?'Starting':'Start with'}</button>${o.start===wid?'':`<button class="btn sm ban${(o.ban||[]).includes(wid)?' off':''}" title="Banned weapons never show up in level-ups">${(o.ban||[]).includes(wid)?'Banned':'In runs'}</button>`}</span>`:`<button class="btn sm buy" ${SV.coins<c?'disabled':''}><span class="coin"></span>${c}</button>`}<div class="mst"><span class="pips">${Array.from({length:MMAX},(_,i)=>`<i class="${i<mt?'on':''}"></i>`).join('')}</span><span class="mtx">Mastery · ${mastText(wid)}</span><button class="btn sm mbuy" ${mt>=MMAX||SV.coins<mc?'disabled':''}>${mt>=MMAX?'Mastered':`<span class="coin"></span>${mc}`}</button></div>`;d.classList.add('wpi');
    d.querySelector('.mbuy').onclick=()=>{if(mt>=MMAX||SV.coins<mc)return;SV.coins-=mc;(SV.mast=SV.mast||{})[wid]=mt+1;save();sfx('buy');toast(d0.name+' mastery '+(mt+1)+'/'+MMAX+(mt+1===MMAX?': '+MAST5[wid][1]:''));renderShop()};
-   d.querySelector('.buy').onclick=()=>{if(own){o.start=wid;save();toast(d0.name+' is now the starting weapon');renderShop();return}if(SV.coins<c)return;SV.coins-=c;o.wpn.push(wid);save();sfx('buy');toast(d0.name+' added to '+C.name+'’s arsenal');renderShop()};L.appendChild(d)}
-  note(`Unlocked weapons show up in ${C.name}’s level-ups. Mastery works for every character: +8% damage per tier, and tier 5 adds a signature perk.`)}
+   const bb=d.querySelector('.ban');if(bb)bb.onclick=()=>{const b=o.ban=o.ban||[],i=b.indexOf(wid);if(i<0)b.push(wid);else b.splice(i,1);save();toast(d0.name+(i<0?' will never show up in '+C.name+'’s level-ups':' is back in '+C.name+'’s level-ups'));renderShop()};
+   d.querySelector('.buy').onclick=()=>{if(own){o.start=wid;if(o.ban)o.ban=o.ban.filter(x=>x!==wid);save();toast(d0.name+' is now the starting weapon');renderShop();return}if(SV.coins<c)return;SV.coins-=c;o.wpn.push(wid);save();sfx('buy');toast(d0.name+' added to '+C.name+'’s arsenal');renderShop()};L.appendChild(d)}
+  note(`Unlocked weapons show up in ${C.name}’s level-ups. Tap In runs to ban one you don’t like; banned weapons never get offered. Mastery works for every character: +8% damage per tier, and tier 5 adds a signature perk.`)}
  else if(SHEET==='rl')renderRelics(L,id);
  else if(SHEET==='riders')renderRoster(L);
  else if(SHEET==='st'){renderStats(L,id);note(`Lifetime: ${SV.runs} runs · ${SV.kills} kills · ${C.name}: ${o.runs} runs, ${o.kills} kills`);renderSaveBox(L)}
@@ -3544,7 +3546,7 @@ const PFIX={amt:1};
 function genOptions(){const pool=[];
  for(const w of P.weapons)pool.push({t:'w',id:w.id,w:3});
  for(const p of P.passives)if(p.lv<PASS[p.id].max)pool.push({t:'p',id:p.id,w:2});
- if(P.weapons.length<(G.map.cave?2:6)&&!ruleOn('onegun'))for(const id of CHR().wpn)if(!P.weapons.find(w=>w.id===id))pool.push({t:'nw',id,w:2});
+ if(P.weapons.length<(G.map.cave?2:6)&&!ruleOn('onegun'))for(const id of CHR().wpn)if(!(CHR().ban||[]).includes(id)&&!P.weapons.find(w=>w.id===id))pool.push({t:'nw',id,w:2});
  if(P.passives.length<6)for(const id in PASS)if(!P.passives.find(p=>p.id===id))pool.push({t:'np',id,w:1.6});
  const n=R()<Math.min(.9,(S.luck-1)*1.6+.05)?3:2,out=[];
  while(out.length<n&&pool.length){let s=0;for(const o of pool)s+=o.w;let v=R()*s,i=0;for(;i<pool.length;i++){v-=pool[i].w;if(v<=0)break}out.push(pool.splice(Math.min(i,pool.length-1),1)[0])}

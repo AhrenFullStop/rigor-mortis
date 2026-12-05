@@ -3383,7 +3383,7 @@ function makeThumb(i){const sm=SV.map,cx=cam.x,cy=cam.y,M=MAPS[i],z0=ZOOM;SV.map
  SNAP=0;SV.map=sm;cam.x=cx;cam.y=cy;ZOOM=z0;VW=W/ZOOM;VH=H/ZOOM}
 // ================= version: shown on the title screen; version.json on the site says what is live.
 // Releasing: bump APP_V here, "v" in version.json and V in sw.js together (see CLAUDE.md).
-const APP_V='2026.12.05-6';let VERCHK=0,VERNEW='';
+const APP_V='2026.12.05-7';let VERCHK=0,VERNEW='';
 function verPaint(){const t=$('tVerTxt'),b=$('tUpd');if(!t)return;t.textContent='v'+APP_V+(VERNEW?'':VERCHK>1?' · up to date':'');b.hidden=!VERNEW;if(VERNEW)b.textContent='v'+VERNEW+' is out · tap to update'}
 function verCheck(force){const now=Date.now();if(!force&&now-VERCHK<5*60e3)return;VERCHK=now;if(location.protocol==='file:'){verPaint();return}
  fetch('version.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const v=j&&typeof j.v==='string'?j.v:'';VERNEW=v&&v>APP_V?v:'';verPaint()}).catch(()=>verPaint())}

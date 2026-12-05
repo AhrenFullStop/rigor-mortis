@@ -871,7 +871,7 @@ function hostApplyPick(from, d) {
 // ---------------------------------------------------------------- wire format
 // ids
 const ETYPE = Object.keys(ETYPES);
-const PKIND = ['bolt', 'shard', 'arc', 'pulse', 'pool', 'ray', 'dyn', 'btl', 'ice', 'storm', 'msh'];
+const PKIND = ['bolt', 'shard', 'arc', 'pulse', 'pool', 'ray', 'dyn', 'btl', 'ice', 'storm', 'hole', 'ball', 'msh'];
 const FXK = ['nova', 'zap', 'beam', 'lash', 'muzzle'];
 const PICKK = ['coin', 'heal', 'magnet', 'bomb', 'chest', 'insta', 'rapid', 'invuln', 'oil'];
 const CARKEYS = typeof CARK !== 'undefined' ? Object.keys(CARK) : ['sedan'];
@@ -926,7 +926,7 @@ function writeSnap(pl) {
     u8(m.pid); rx(m.x); ry(m.y);
     u8(Math.max(0, Math.min(255, Math.round(m.hp / ((m.S && m.S.maxHp) || 100) * 255))));
     u8(Math.min(255, m.lv));
-    u8((m.down ? 1 : 0) | (m.gone ? 2 : 0) | (m.mv ? 4 : 0) | (m.face > 0 ? 8 : 0) | (m.drv ? 16 : 0) | (m.invT > 0 ? 32 : 0) | (m.shieldT > 0 ? 64 : 0));
+    u8((m.down ? 1 : 0) | (m.gone ? 2 : 0) | (m.mv ? 4 : 0) | (m.face > 0 ? 8 : 0) | (m.drv ? 16 : 0) | (m.invT > 0 ? 32 : 0) | (m.shieldT > 0 ? 64 : 0) | (m.actT > 0 ? 128 : 0));
     u8(Math.min(255, Math.ceil(m.downT))); u8(Math.min(255, Math.ceil(m.revT * 50)));
     if (m.drv) { const c = m.drv; rx(c.x); ry(c.y); i16(Math.round(c.a * 1000)); u8(c.wreck ? 1 : 0); u8(Math.max(0, CARKEYS.indexOf(c.kind))); u8(Math.max(0, CARCOL.indexOf(c.col))); }
   }
@@ -1045,7 +1045,7 @@ function readSnap(dv) {
   for (let i = 0; i < nM; i++) {
     const m = { pid: u8(), x: rx(), y: ry(), hpf: u8() / 255, lv: u8() };
     const f = u8();
-    m.down = !!(f & 1); m.gone = !!(f & 2); m.mv = !!(f & 4); m.face = (f & 8) ? 1 : -1; m.driving = !!(f & 16); m.inv = !!(f & 32); m.shield = !!(f & 64);
+    m.down = !!(f & 1); m.gone = !!(f & 2); m.mv = !!(f & 4); m.face = (f & 8) ? 1 : -1; m.driving = !!(f & 16); m.inv = !!(f & 32); m.shield = !!(f & 64); m.act = !!(f & 128);
     m.downT = u8(); m.revT = u8() / 50;
     if (m.driving) { m.cx = rx(); m.cy = ry(); m.ca = i16() / 1000; m.cw = u8(); m.ck = CARKEYS[u8()] || 'sedan'; m.cc = u8(); }
     s.mates.push(m);
@@ -1276,6 +1276,7 @@ MP.hook.gTick = function (dt) {
   // 2. our own guns, for the feel of it (damage is the host's call)
   if (!pl.down && !pl.jam) updWeapons(pl.rapidT > 0 ? dt * 2 : dt);
   updProjs(dt);
+  if (typeof updPets === 'function') updPets(dt);
   compact(G.projs);
   updMisc(dt);
 
@@ -1323,6 +1324,9 @@ function applySnap(dt) {
   if (s.me.lv > pl.lv) pl.lv = s.me.lv;
   pl.xpNext = xpFor(pl.lv);
   pl.shieldT = s.me.shieldT; pl.instaT = s.me.instaT; pl.rapidT = s.me.rapidT; pl.invT = s.me.invT;
+  // the power button's cooldown, and how long a timed power (a ride, the blades) has left
+  pl.powT = s.me.powT;
+  { const pw = POWERS[pl.power], st = pl.S; pl.actT = pw && pw.dur && st ? Math.max(0, pw.dur * (st.duration || 1) - (pw.cd * st.cd * (st.pcd || 1) - s.me.powT)) : 0; }
   pl.rayT = s.me.rayT;
   if (s.me.driving) {
     const c0 = s.me.car, am = a && a.me && a.me.driving ? a.me.car : null;
@@ -1352,7 +1356,7 @@ function applySnap(dt) {
     p.hp = m.hpf * ((p.S && p.S.maxHp) || 100); p.lv = m.lv;
     p.down = m.down ? 1 : 0; p.gone = m.gone ? 1 : 0; p.mv = m.mv ? 1 : 0; p.face = m.face;
     p.downT = m.downT; p.revT = m.revT;
-    p.invT = m.inv ? 1 : 0; p.shieldT = m.shield ? 1 : 0;
+    p.invT = m.inv ? 1 : 0; p.shieldT = m.shield ? 1 : 0; p.actT = m.act ? 1 : 0;
     if (m.driving) {
       if (!p.drv) p.drv = { kind: m.ck || 'sedan', col: CARCOL[m.cc || 0] || CARCOL[0], x: m.cx, y: m.cy, a: m.ca, vx: 0, vy: 0, wid: 11, len: 24, wreck: 0, burn: 0, spin: 0, hp: 1, mhp: 1 };
       const c = p.drv;

@@ -327,19 +327,20 @@ h2.ser{font-size:18px}
 #coopList{max-height:34vh}
 
 /* ===== bounties: the unlock toast and the game-over strip */
-#achT{position:fixed;left:50%;top:calc(var(--st) + 100px);transform:translate(-50%,-34px) scale(.6);display:flex;align-items:center;height:50px;width:50px;max-width:calc(100vw - 24px);border-radius:25px;overflow:hidden;background:linear-gradient(180deg,#2a1f18,#120d0c);border:1px solid rgba(255,207,106,.5);box-shadow:0 8px 26px rgba(0,0,0,.65),0 0 22px rgba(255,207,106,.2);z-index:7;pointer-events:none;opacity:0}
+#achT{position:fixed;left:50%;top:calc(var(--st) + 100px);transform:translate(-50%,-34px) scale(.6);display:flex;align-items:center;min-height:50px;width:50px;max-width:calc(100vw - 24px);border-radius:25px;overflow:hidden;background:linear-gradient(180deg,#2a1f18,#120d0c);border:1px solid rgba(255,207,106,.5);box-shadow:0 8px 26px rgba(0,0,0,.65),0 0 22px rgba(255,207,106,.2);z-index:7;pointer-events:none;opacity:0}
 #achT .ab{flex:0 0 48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:21px;font-weight:900;color:#2a1a08;background:radial-gradient(circle at 34% 30%,#fff6cc,#ffcf6a 55%,#b47a22)}
-#achT .at{padding:0 18px 0 10px;white-space:nowrap;opacity:0}
+#achT .at{flex:0 0 auto;padding:6px 18px 6px 10px;white-space:nowrap;opacity:0}
+#achT em{display:block;font-style:normal;font-size:11.5px;line-height:1.3;color:#e8dcc8;white-space:normal;width:max-content;max-width:min(300px,calc(100vw - 110px));margin-top:2px}#achT em:empty{display:none}#achT em i{font-style:normal;font-weight:900;color:#ffe08a}
 #achT small{display:block;font-size:9.5px;letter-spacing:.16em;font-weight:900;color:var(--acc)}
 #achT b{display:block;font-size:15px;line-height:1.25}
 #achT.cur{border-color:rgba(200,140,255,.55);box-shadow:0 8px 26px rgba(0,0,0,.65),0 0 22px rgba(180,110,255,.25)}
 #achT.cur .ab{background:radial-gradient(circle at 34% 30%,#f2dcff,#b77aff 55%,#5a2a9a);color:#1a0a2a}#achT.cur small{color:#d2a8ff}
 #achT.ctr{border-color:rgba(122,255,176,.5)}#achT.ctr .ab{background:radial-gradient(circle at 34% 30%,#e0ffe8,#7affb0 55%,#2a8a50)}#achT.ctr small{color:#9affc8}
 #achT.bty{border-color:rgba(255,106,90,.55)}#achT.bty .ab{background:radial-gradient(circle at 34% 30%,#ffe0d8,#ff6a5a 55%,#8a1a14)}#achT.bty small{color:#ffa090}
-#achT.go{animation:achIn 4.2s cubic-bezier(.2,.9,.25,1) both}#achT.go .at{animation:achTx 4.2s ease both}
-@keyframes achIn{0%{opacity:0;transform:translate(-50%,-34px) scale(.6);width:50px}7%{opacity:1;transform:translate(-50%,0) scale(1.08);width:50px}11%{transform:translate(-50%,0) scale(1);width:50px}22%{width:var(--w)}84%{width:var(--w);transform:translate(-50%,0)}93%{width:50px;opacity:1;transform:translate(-50%,0)}100%{width:50px;opacity:0;transform:translate(-50%,-34px) scale(.7)}}
-@keyframes achTx{0%,18%{opacity:0;transform:translateX(-8px)}26%,80%{opacity:1;transform:none}88%,100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){#achT.go,#achT.go .at{animation-duration:4.2s;animation-timing-function:steps(1,end)}}
+#achT.go{animation:achIn 6.6s cubic-bezier(.2,.9,.25,1) both}#achT.go .at{animation:achTx 6.6s ease both}
+@keyframes achIn{0%{opacity:0;transform:translate(-50%,-34px) scale(.6);width:50px}5%{opacity:1;transform:translate(-50%,0) scale(1.08);width:50px}8%{transform:translate(-50%,0) scale(1);width:50px}15%{width:var(--w)}88%{width:var(--w);transform:translate(-50%,0)}95%{width:50px;opacity:1;transform:translate(-50%,0)}100%{width:50px;opacity:0;transform:translate(-50%,-34px) scale(.7)}}
+@keyframes achTx{0%,12%{opacity:0;transform:translateX(-8px)}18%,86%{opacity:1;transform:none}92%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#achT.go,#achT.go .at{animation-duration:6.6s;animation-timing-function:steps(1,end)}}
 .obnt{display:flex;flex-direction:column;gap:6px;margin:4px 0}.obnt:empty{display:none}
 .obnt .orow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:rgba(255,226,190,.05);border:1px solid var(--line);font-size:13px}
 .obnt .og{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#2a1a08;background:radial-gradient(circle at 34% 30%,#fff6cc,#ffcf6a 55%,#b47a22)}
@@ -392,6 +393,8 @@ h2.ser{font-size:18px}
 .ach.got.cur .og{background:radial-gradient(circle at 34% 30%,#f2dcff,#b77aff 55%,#5a2a9a);color:#1a0a2a}
 .ach .meta{flex:1;min-width:0}.ach .meta b{display:flex;align-items:center;gap:7px;font-size:13.5px}.ach .meta small{display:block;font-size:11.5px;color:var(--dim);line-height:1.3;margin-top:2px}.ach .meta small.rw{color:#c8b0ff}
 .ach .pt{font-size:9.5px;color:var(--dim);white-space:nowrap;align-self:flex-start}
+.pin{appearance:none;flex:none;align-self:center;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);border-radius:999px;font:800 11px/1 inherit;padding:7px 10px;cursor:pointer;white-space:nowrap}.pin.on{color:#2a1a08;background:#ffcf6a;border-color:#ffcf6a}.pin:active{transform:scale(.94)}
+#pach .panel{max-width:520px;height:100%}#pach .phd{display:flex;align-items:center;justify-content:space-between;gap:10px}#pach .phd h2{margin:0}#pachL{overflow-y:auto;flex:1;min-height:0;padding-bottom:6px}
 .tp{display:inline-flex;gap:3px}.tp i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.14)}.tp i.t1{background:#c88a4a}.tp i.t2{background:#d8dce4}.tp i.t3{background:#ffcf4a}.tp i.t4{background:#9ae8ff;box-shadow:0 0 5px #9ae8ff}
 .pwall{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none;flex:none}.pwall::-webkit-scrollbar{display:none}
 .pmini{flex:0 0 74px;text-align:center;padding:8px 6px;border-radius:3px;color:#3a2414;background:linear-gradient(180deg,#e8d2a4,#d4b47a);transform:rotate(-2deg)}.pmini:nth-child(2n){transform:rotate(2deg)}
@@ -563,7 +566,7 @@ h2.ser{font-size:18px}
 <button id="actBtn"></button>
 <button id="powBtn" aria-label="Use power"><span id="powGl"></span><b id="powCd"></b></button>
 <div id="banner"></div>
-<div id="achT"><i class="ab"></i><div class="at"><small></small><b></b></div></div>
+<div id="achT"><i class="ab"></i><div class="at"><small></small><b></b><em></em></div></div>
 
 <div id="title" class="scr on">
   <div class="topbar"><span class="cloudtag" id="tCloud"></span><span class="coinline pill"><span class="coin"></span><span id="tCoins">0</span></span></div>
@@ -646,10 +649,11 @@ h2.ser{font-size:18px}
   <div class="lhint" id="chHint">Tap anywhere to continue</div>
 </div></div>
 
+<div id="pach" class="scr dim"><div class="panel"><div class="phd"><h2 class="ser">Achievements</h2><button class="xbtn" id="pachX" aria-label="Back">✕</button></div><div class="note" style="margin:0">Pin one and it becomes this run’s mission, tracked top-left.</div><div id="pachL" class="achs"></div></div></div>
 <div id="pause" class="scr dim"><div class="panel">
   <h2 class="ser">Paused</h2>
   <div id="pStats" class="statgrid"></div>
-  <div class="stack"><button class="btn pri" id="pRes">Resume</button><button class="btn" id="pNums">Damage numbers</button><button class="btn" id="pSnd">Sound</button><button class="btn" id="pQuit">End run</button></div>
+  <div class="stack"><button class="btn pri" id="pRes">Resume</button><button class="btn" id="pAch">Achievements &amp; mission</button><button class="btn" id="pNums">Damage numbers</button><button class="btn" id="pSnd">Sound</button><button class="btn" id="pQuit">End run</button></div>
 </div></div>
 
 <div id="revive" class="scr dim"><div class="panel">
@@ -2385,6 +2389,16 @@ function reapDie(e){G.reapWon=1;G.reap=null;for(const pl of G.players)if(pl.rt)p
  burst(e.x,e.y-40,'#a87aff',70,340,1);burst(e.x,e.y-40,'#ffffff',30,260);burst(e.x,e.y-20,'#141018',40,200,1);G.flash=.7;G.shake=16;
  for(let i=0;i<10;i++)G.picks.push({k:'coin',x:e.x+rr(-40,40),y:e.y+rr(-25,25),v:10,big:1});G.picks.push({k:'chest',x:e.x,y:e.y,kind:2});
  banner('DEATH IS DEAD','The Reaper falls · +'+REAP_RW+' coins at the end of the run');sfx('chest');sfx('boss');achCheck('live')}
+// the pinned achievement as this run's mission: name, the number, a thin bar
+function pinTick(){const id=SV.pin,a=id&&ACHI[id];if(!a){G.pinV=null;return}const t=SV.ach[id]||0;
+ if(t>=a.t.length){SV.pin='';G.pinV=null;save();achToast({kind:'ctr',gl:'◉',small:'MISSION COMPLETE',name:achName(a,t),desc:a.d});return}
+ G.pinV={a,t,v:achNow(a),g:a.t[t]}}
+function pinHUD(c,top){if(!SV.pin)return;if(!G.pinV)pinTick();const q=G.pinV;if(!q)return;const a=q.a,y0=Math.max(top+116,(G.hudY||0)+12)+(G.map.fixed?46:0),f=clamp(q.v/q.g,0,1),w=Math.min(190,W/2-24);
+ c.save();c.textAlign='left';c.textBaseline='middle';rrect(c,8,y0-9,w+8,q.g>1?40:28,8);c.fillStyle='rgba(20,14,10,.62)';c.fill();c.strokeStyle='rgba(255,207,106,.35)';c.lineWidth=1;c.stroke();
+ c.font='900 9px '+FONT;c.fillStyle='#ffcf6a';c.fillText('◉ MISSION · '+achName(a,q.t+1).toUpperCase(),14,y0);
+ c.font='700 10.5px '+FONT;c.fillStyle='rgba(255,240,220,.9)';let d=a.d;while(c.measureText(d).width>w-4&&d.length>8)d=d.slice(0,-2);if(d!==a.d)d=d.trimEnd()+'…';c.fillText(d,14,y0+12);
+ if(q.g>1){rrect(c,14,y0+21,w-46,4,2);c.fillStyle='rgba(255,255,255,.15)';c.fill();if(f>0){rrect(c,14,y0+21,Math.max(4,(w-46)*f),4,2);c.fillStyle='#ffcf6a';c.fill()}c.font='800 9.5px '+FONT;c.textAlign='right';c.fillStyle='#ffe08a';c.fillText(fmtV(a,q.v)+'/'+fmtV(a,q.g),w+12,y0+23)}
+ c.restore()}
 function reapHUD(c){let e=G.reap;if(!e||e.dead)e=G.enemies.find(q=>q.type==='reaper'&&!q.dead);if(!e)return;
  const bw2=Math.min(420,W-40),x2=(W-bw2)/2,y2=H-30-((SAFE_T>0)?20:0)-(G.boss&&!G.boss.dead?34:0)-(G.mar?34:0),f=clamp(e.hp/e.mhp,0,1);
  c.font='800 12px '+FONT;c.textAlign='center';c.fillStyle='#d8c0ff';c.fillText('THE GRIM REAPER',W/2,y2-10);rrect(c,x2,y2,bw2,9,4.5);c.fillStyle='rgba(0,0,0,.7)';c.fill();rrect(c,x2+1.5,y2+1.5,Math.max(6,(bw2-3)*f),6,3);c.fillStyle='#a87aff';c.fill()}
@@ -2679,7 +2693,7 @@ const maxX=W/2-52;let x=bx,y=top+17;for(const w of P.weapons){if(x+25>maxX){x=bx
  c.fillStyle='#dfe8df';c.fillText(G.kills+' kills',rx,top+90);
  if(G.map.fixed)(G.map.cave?mineHUD:G.map.city?cityHUD:kinoHUD)(c,top);
  if(G.mar){const m=G.mar,bw2=Math.min(420,W-40),x2=(W-bw2)/2,y2=H-30-((SAFE_T>0)?20:0)-(G.boss&&!G.boss.dead?34:0);c.font='800 12px '+FONT;c.textAlign='center';c.fillStyle='#9affc8';c.fillText(m.st==='leave'?'The Marshal rides on':'The Marshal · leaves in '+Math.ceil(Math.max(0,m.life))+'s',W/2,y2-10);rrect(c,x2,y2,bw2,9,4.5);c.fillStyle='rgba(0,0,0,.6)';c.fill();rrect(c,x2+1.5,y2+1.5,Math.max(6,(bw2-3)*clamp(m.life/m.ml,0,1)),6,3);c.fillStyle='#3aff9a';c.fill()}
- reapHUD(c);
+ reapHUD(c);pinHUD(c,top);
  if(G.boss&&!G.boss.dead){const b=G.boss,bw2=Math.min(420,W-40),x2=(W-bw2)/2,y2=H-30-((SAFE_T>0)?20:0);c.font='800 12px '+FONT;c.textAlign='center';c.fillStyle='#ffb0a0';c.fillText(G.bossName||'Boss',W/2,y2-10);rrect(c,x2,y2,bw2,9,4.5);c.fillStyle='rgba(0,0,0,.6)';c.fill();rrect(c,x2+1.5,y2+1.5,Math.max(6,(bw2-3)*clamp(b.hp/b.mhp,0,1)),6,3);c.fillStyle='#ff4a4a';c.fill()}
  {const pb=$('powBtn'),f=P.powT>0?P.powT/powCd():0;pb.style.setProperty('--p',(f*100).toFixed(1)+'%');$('powCd').textContent=P.powT>0?Math.ceil(P.powT):'';pb.classList.toggle('ready',P.powT<=0)}
  G.nearBT-=1/60;if(G.nearBT<=0){G.nearBT=.5;let best=null,bd=1700;const kx0=Math.floor(P.x/CH),ky0=Math.floor(P.y/CH);for(let ky=ky0-3;ky<=ky0+3;ky++)for(let kx=kx0-3;kx<=kx0+3;kx++){const b=chunkData(G.map,kx,ky).bld;if(b&&!G.looted.has(b.id)){const d=Math.hypot(b.cx-P.x,b.cy-P.y);if(d<bd){bd=d;best=b}}}G.nearB=best}
@@ -3269,7 +3283,7 @@ function trkTick(pl,dt){const r=pl.rt;if(!r||pl.gone||!G)return;const s=pl.S||S;
  if(G.players.length>1){const o=G.players.filter(x=>x!==pl&&!x.gone);if(o.length){const allDown=o.every(x=>x.down),allUp=o.every(x=>!x.down);if(!pl.down&&allDown)r.alone+=dt;else if(allUp||pl.down){if(allUp&&!pl.down&&r.alone>=60)r.lastStand=1;r.alone=0}
   if(pl.drv)for(const x of o)if(x.down&&Math.hypot(x.x-pl.x,x.y-pl.y)<28)r.neigh=1}
   if(G.players.length>=4&&G.players.every(x=>x.gone||x.drv))r.convoy=1}
- if(pl.loc){if(MP.voice&&MP.voice.on)r.voiceT+=dt;LIVET-=dt;if(LIVET<=0){LIVET=1;achCheck('live');dailyLive()}}}
+ if(pl.loc){if(MP.voice&&MP.voice.on)r.voiceT+=dt;LIVET-=dt;if(LIVET<=0){LIVET=1;achCheck('live');dailyLive();pinTick()}}}
 function trkKill(e){const r=P.rt;if(!r)return;r.kb++;if(r.kb>r.kbMax)r.kbMax=r.kb;const k=HSRC||'other';r.kw[k]=(r.kw[k]||0)+1;if(P.drv)r.kDrv++;if(e.cop)r.cops++;if(G.hunt){if(e.outlaw)huntKill(e);ruleKill(e)}
  if(G.boss===e){r.bosses.push(G.bossName||'');if(G.time-(e.born||0)<15)r.bossFast=1;if(P.hp/S.maxHp<.05)r.clutch=1}}
 function trkWave(){for(const pl of G.players){const r=pl.rt;if(!r||pl.gone)continue;if(!r.wHit&&!pl.down){r.flaw++;r.flawRun++;if(r.flawRun>r.flawMax)r.flawMax=r.flawRun}else r.flawRun=0;r.wHit=0}}
@@ -3411,8 +3425,11 @@ function fmtV(a,v){return a.fmt==='t'?fmtT(v):a.fmt==='km'?(Math.floor(v*10)/10)
 // hand over what a tier gives: cosmetics are account-wide, the Look tab equips them
 function cosGive(rw,got){if(!rw)return;const O=SV.cos.own;for(const k of['comp','grave','blood','title']){const v=rw[k];if(v&&!O[k].includes(v)){O[k].push(v);got.push({k,v})}}}
 // ctx: 'live' (mid-run, once a second), 'end' (run over), 'meta' (title screen, purchases)
+function achCtx(live,end,pl){return{A:lifeAgg(),L:SV.life,R:(live||end)&&pl?pl.rt:null,pl:(live||end)?pl:null,T:(live||end)&&G?G.time:0,live,end:!!end,quit:end&&end.quit,died:!!(end&&!end.quit),m:G&&G.map?G.map.id:'',ch:SV.char,n:G?G.players.length:1,cause:G?G.lastHit:''}}
+// mid-run, the run's own numbers count; on the menus only the lifetime ones do
+function achNow(a){const inRun=G&&G.me&&G.me.rt&&inRunNow();let v=0;try{v=+a.v(inRun?achCtx(true,null,G.me):{A:lifeAgg(),L:SV.life,R:null,pl:null,T:0,m:'',ch:SV.char,n:1})||0}catch(e){v=0}return v}
 function achCheck(kind,end){if(!SV.ach)return[];const live=kind==='live',pl=G&&G.me;if(live&&(!pl||mode!=='play'))return[];
- const c={A:lifeAgg(),L:SV.life,R:(live||end)&&pl?pl.rt:null,pl:(live||end)?pl:null,T:(live||end)&&G?G.time:0,live,end:!!end,quit:end&&end.quit,died:!!(end&&!end.quit),m:G&&G.map?G.map.id:'',ch:SV.char,n:G?G.players.length:1,cause:G?G.lastHit:''};
+ const c=achCtx(live,end,pl);
  const got=[];for(const a of ACH){if(live&&!a.live)continue;let v;try{v=a.v(c)}catch(e){v=0}v=+v||0;const have=SV.ach[a.id]||0;let t=have;while(t<a.t.length&&v>=a.t[t])t++;
   if(t>have){for(let k=have+1;k<=t;k++){const g=[];cosGive(a.rw&&a.rw[k],g);const pts=achPts(a,k);SV.coins+=pts*20;got.push({a,t:k,pts,g})}SV.ach[a.id]=t;SV.achD[a.id]=dayKey();for(let k=have+1;k<=t;k++)(SV.achH||(SV.achH=[])).push({id:a.id,t:k,k:dayKey()})}}
  if(got.length&&G&&(live||end)){G.bgot=(G.bgot||[]).concat(got)}if(got.length){const n=notches();if(n>=1000&&!SV.cos.own.grave.includes('mausoleum'))SV.cos.own.grave.push('mausoleum');save();if(live)for(const x of got)achToast(x)}return got}
@@ -3422,9 +3439,11 @@ const ACHQ=[];let ACHBUSY=0;
 function achToast(x){ACHQ.push(x);if(!ACHBUSY)achNext()}
 function achNext(){const x=ACHQ.shift();if(!x){ACHBUSY=0;return}ACHBUSY=1;const el=$('achT');
  const kind=x.kind||(x.a.cur?'cur':'ach'),small=x.small||((x.a.cur?'CURSED ACHIEVEMENT':'ACHIEVEMENT UNLOCKED')+' · '+x.pts+' ✦');
- el.className=kind;el.querySelector('.ab').textContent=x.gl||x.a.gl;el.querySelector('small').textContent=small;el.querySelector('b').textContent=x.name||achName(x.a,x.t);
+ el.className=kind;el.querySelector('.ab').textContent=x.gl||x.a.gl;el.querySelector('small').textContent=small;el.querySelector('b').textContent=x.name||achName(x.a,x.t);el.querySelector('em').innerHTML=x.desc!==undefined?x.desc:x.a?achWhy(x.a,x.t):'';
  el.style.setProperty('--w',Math.min(innerWidth-24,el.querySelector('.at').scrollWidth+52)+'px');void el.offsetWidth;el.classList.add('go');achChime(kind);
- setTimeout(achNext,4400)}
+ setTimeout(achNext,6800)}
+// what an achievement tier was actually for: the stat, and the number it took
+function achWhy(a,t){const g=a.t[Math.max(0,t-1)];return(g>1?`<i>${fmtV(a,g)}</i> · `:'')+a.d+(a.rw&&a.rw[t]?' · Unlocks '+Object.entries(a.rw[t]).map(([k,v])=>cosLabel({k,v})).join(', '):'')}
 function achChime(kind){if(!SV.snd||!AC||AC.state!=='running')return;const t=AC.currentTime;if(kind==='cur'){tone(330,t,.22,'triangle',.05);tone(311,t+.16,.4,'triangle',.05)}else{tone(784,t,.14,'triangle',.05);tone(1175,t+.12,.34,'triangle',.05)}}
 
 // one-off welcome: what an old save had already earned
@@ -3572,10 +3591,16 @@ function renderToday(L,D){const S0=SV.streak,deck=(SV.relics||[]).includes('deck
  L.appendChild(wc);const rb=wc.querySelector('#wRide');if(rb)rb.onclick=()=>rideWanted(0);const lb=wc.querySelector('#wLoan');if(lb)lb.onclick=()=>rideWanted(1);
  if(!deck){const n=document.createElement('div');n.className='note';n.textContent='A Marked Deck (Relics) lets you reroll one contract a day.';L.appendChild(n)}}
 function achRowHTML(a){const t=SV.ach[a.id]||0,max=a.t.length,hid=a.hid&&!t;let bar='',v=0;
- if(t<max&&!hid){try{v=+a.v({A:lifeAgg(),L:SV.life,R:null,pl:null,T:0,m:'',ch:SV.char,n:1})||0}catch(e){v=0}if(v>0&&a.t[t]>1)bar=`<div class="obar"><i style="width:${Math.round(Math.min(1,v/a.t[t])*100)}%"></i></div><small>${fmtV(a,v)} / ${fmtV(a,a.t[t])}</small>`}
+ if(t<max&&!hid){v=achNow(a);if(v>0&&a.t[t]>1)bar=`<div class="obar"><i style="width:${Math.round(Math.min(1,v/a.t[t])*100)}%"></i></div><small>${fmtV(a,v)} / ${fmtV(a,a.t[t])}</small>`}
  const nx=a.rw&&a.rw[Math.min(max,t+1)],rwTxt=t<max&&nx?Object.entries(nx).map(([k,v])=>cosLabel({k,v})).join(' · '):'';
  const pips=max>1?`<span class="tp">${a.t.map((x,i)=>`<i class="${i<t?'on t'+(i+1):''}"></i>`).join('')}</span>`:'';
- return`<div class="ach${t?' got':''}${a.cur?' cur':''}${t>=max?' max':''}"><span class="og">${hid?'?':a.gl}</span><div class="meta"><b>${hid?'???':a.n}${pips}</b><small>${hid?a.hint||'Keep riding.':a.d+(a.t.length>1&&t<max?' · next '+fmtV(a,a.t[t]):a.t[0]>1&&!t?' · '+fmtV(a,a.t[0]):'')}</small>${bar}${rwTxt&&!hid?`<small class="rw">Reward: ${rwTxt}</small>`:''}</div><small class="pt">${t?SV.achD[a.id]||'':''}</small></div>`}
+ return`<div class="ach${t?' got':''}${a.cur?' cur':''}${t>=max?' max':''}"><span class="og">${hid?'?':a.gl}</span><div class="meta"><b>${hid?'???':a.n}${pips}</b><small>${hid?a.hint||'Keep riding.':a.d+(a.t.length>1&&t<max?' · next '+fmtV(a,a.t[t]):a.t[0]>1&&!t?' · '+fmtV(a,a.t[0]):'')}</small>${bar}${rwTxt&&!hid?`<small class="rw">Reward: ${rwTxt}</small>`:''}</div>${t<max&&!hid?`<button class="pin${SV.pin===a.id?' on':''}" data-pin="${a.id}" aria-label="Pin as mission">${SV.pin===a.id?'◉ Mission':'◎ Pin'}</button>`:`<small class="pt">${t?SV.achD[a.id]||'':''}</small>`}</div>`}
+function pinAch(id){SV.pin=SV.pin===id?'':id;if(G)G.pinV=null;save();sfx('pop');for(const b of document.querySelectorAll('[data-pin]')){const on=b.dataset.pin===SV.pin;b.classList.toggle('on',on);b.textContent=on?'◉ Mission':'◎ Pin'}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pin]');if(b){e.stopPropagation();pinAch(b.dataset.pin)}},true);
+// the pause-menu browser: everything still to earn, closest first
+function openPach(){const L=$('pachL'),rows=ACH.filter(a=>(SV.ach[a.id]||0)<a.t.length&&!(a.hid&&!SV.ach[a.id])).map(a=>{const t=SV.ach[a.id]||0,v=achNow(a);return{a,f:Math.min(.999,v/a.t[t])}});
+ rows.sort((x,y)=>(y.a.id===SV.pin)-(x.a.id===SV.pin)||y.f-x.f);const hidN=ACH.filter(a=>a.hid&&!SV.ach[a.id]).length;
+ L.innerHTML=rows.map(r=>achRowHTML(r.a)).join('')+(hidN?`<div class="note">${hidN} hidden achievement${hidN>1?'s':''} still out there.</div>`:'');show('pach')}
 function renderRecords(L){const tot=ACH.reduce((n,a)=>n+a.t.length,0),got=ACH.reduce((n,a)=>n+(SV.ach[a.id]||0),0);
  const h=document.createElement('div');h.className='bhead';h.innerHTML=`<div><b>${notches()} notches</b><small>${got} of ${tot} tiers · ${Math.round(got/tot*100)}% of the frontier</small></div>`;L.appendChild(h);
  for(const cat in ACHCAT){const list=ACH.filter(a=>a.cat===cat);if(!list.length)continue;const g=document.createElement('div');g.className='sgrp';g.textContent=ACHCAT[cat]+' · '+list.filter(a=>SV.ach[a.id]).length+'/'+list.length;L.appendChild(g);
@@ -3801,6 +3826,7 @@ $('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>
 $('pNums').onclick=()=>{SV.nums=SV.nums?0:1;save();$('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off')};
 $('pSnd').onclick=()=>{SV.snd=SV.snd?0:1;save();$('pSnd').textContent='Sound: '+(SV.snd?'on':'off')};
 $('pQuit').onclick=()=>{if(mode==='pause')endRun(true)};
+$('pAch').onclick=()=>{if(mode==='pause')openPach()};$('pachX').onclick=()=>{if(mode==='pause')show('pause')};
 $('oRetry').onclick=startRun;$('evOk').onclick=()=>{mode='shop';show('shop');renderShop()};$('oEvolve').onclick=()=>{G=null;openShop()};$('oMenu').onclick=toTitle;
 
 // ================= audio

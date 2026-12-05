@@ -17,6 +17,12 @@ Unlocks pop up mid-run as a toast at the top of the screen. Cosmetics are the sl
 
 Everything is stored in the save (`SV.ach`, `SV.life`, `SV.day`, `SV.hist`, `SV.wall`, `SV.cos`), so the save code and cloud sync carry it. In co-op the host sends each guest what it tracked for them at the end of the run, and riders see each other's companions and titles.
 
+## The celebrity crew
+
+Twenty-one hireable riders beyond the original four: parody versions of pop-culture figures (Tesla, Kratos, Elon, Jensen, Hawking, Ash Ketchup, Gordon Ramsay, Florida Man, Ouma with the slipper, Sipho the Sixty60 driver and more). Each one has its own power. Most bring a pal, which joins the shared wardrobe when you hire them. The powers are built from the same pieces as the weapons (bolts, pools, dynamite, pulses, zaps, beams), so co-op guests see them without any new netcode. Two new projectile kinds (`hole`, `ball`) are in `PKIND`. Timed powers (Cybertruck, scooter, zoomies, blades) count down in `actT`. A guest works out its own `actT` from the `powT` the host sends, and mates carry it in bit 128 of their flags.
+
+Companions fight now as well: every second or so they nip the nearest zombie for a couple of points of damage. It's for the feel of it, not the numbers.
+
 ## Co-op
 
 Up to four riders share one run. The game is still the same single-player game when the

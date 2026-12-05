@@ -45,6 +45,9 @@ h3{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)
 .form{margin-top:14px;font-size:13px;color:var(--dim)}.form b{color:var(--ink)}
 .tb{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:4vh;width:100%}
 .foot{font-size:12px;color:var(--dim);text-align:center;text-shadow:0 1px 6px #000}
+#tVer{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-height:26px}
+.upd{appearance:none;font:inherit;font-size:12px;font-weight:900;color:#2a1800;background:linear-gradient(180deg,#9affb0,#3ad07a);border:0;border-radius:999px;padding:5px 12px;cursor:pointer;box-shadow:0 0 18px rgba(90,255,150,.45);animation:updPulse 1.6s ease-in-out infinite}
+@keyframes updPulse{50%{box-shadow:0 0 30px rgba(90,255,150,.8)}}
 /* maps */
 .maplist{display:flex;flex-direction:column;gap:10px}
 .mcard{display:flex;gap:12px;padding:10px;border-radius:16px;border:1.5px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer}
@@ -579,7 +582,7 @@ h2.ser{font-size:18px}
     <div class="note" id="tNote" style="color:var(--acc)"></div>
     <button class="crew" id="tCrew"><img id="tPort" alt=""><div><b id="tForm"></b><small id="tPow"></small></div><span class="chev">›</span></button>
     <div class="stack"><button class="btn pri big" id="bPlay">Play</button><button class="btn big" id="bCoop">Co-op <small id="coopTag"></small></button></div>
-    <div class="foot">Drag or WASD to move · round button or Space for your power</div>
+    <div class="foot" id="tVer"><span id="tVerTxt"></span><button id="tUpd" class="upd" hidden>New version · tap to update</button></div>
   </div>
 </div>
 
@@ -2666,7 +2669,7 @@ function reapHUD(c){let e=G.reap;if(!e||e.dead)e=G.enemies.find(q=>q.type==='rea
  c.font='800 12px '+FONT;c.textAlign='center';c.fillStyle='#d8c0ff';c.fillText('THE GRIM REAPER',W/2,y2-10);rrect(c,x2,y2,bw2,9,4.5);c.fillStyle='rgba(0,0,0,.7)';c.fill();rrect(c,x2+1.5,y2+1.5,Math.max(6,(bw2-3)*f),6,3);c.fillStyle='#a87aff';c.fill()}
 function powCd(){return POWERS[P.power||SV.power].cd*S.cd*(S.pcd||1)}
 function lvlScale(){return 1+P.lv*.05}
-function usePower(){if(mode!=='play'||!G||P.down)return;if(mpGuest()){if(MP.hook.power)MP.hook.power();if(!(P.powT>0)&&POWSAY[P.power])shout(P,POWSAY[P.power],POWERS[P.power].col);if(P.power==='shake'&&P.jam&&!(P.powT>0))goopClear();return}if(P.powT>0)return;const pw=P.power,A=S.area,lv=lvlScale();P.powT=powCd();P.st.pw++;HSRC='pw:'+pw;if(pw==='smoke'&&P.rt)P.rt.smokeT=G.time;
+function usePower(){if(mode!=='play'||!G||P.down)return;if(mpGuest()){if(MP.hook.power)MP.hook.power();if(P.power==='shake'&&P.jam&&!(P.powT>0))goopClear();return}if(P.powT>0)return;const pw=P.power,A=S.area,lv=lvlScale();P.powT=powCd();P.st.pw++;HSRC='pw:'+pw;if(pw==='smoke'&&P.rt)P.rt.smokeT=G.time;
  if(pw==='fan'){const n=12+4*S.amount,a0=Math.atan2(P.dy,P.dx);for(let i=0;i<n;i++){const a=a0+i/n*TAU;pushProj({k:'bolt',x:P.x,y:P.y-18,vx:Math.cos(a)*820,vy:Math.sin(a)*820,dmg:18*S.might*lv,pierce:3,life:.8,r:5*A,col:'#fff0b0',hit:new Set(),kb:1})}G.shake=Math.min(8,G.shake+4);burst(P.x+P.face*14,P.y-18,'#ffe080',12,180);sfx('zap')}
  else if(pw==='smoke'){const x0=P.x,y0=P.y,dist=180*A;let dx=P.dx,dy=P.dy;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;let x=x0,y=y0;for(let d=0;d<dist;d+=6){const nx=x+dx*6,ny=y+dy*6;if(blocked(nx,ny,10))break;x=nx;y=ny}
   const life=3*S.duration;for(let k=0;k<=S.amount;k++)pushProj({k:'pool',x:x0+rr(-20,20)*k,y:y0+rr(-20,20)*k,r:75*A,r0:75*A,life,ml:life,tk:0,dmg:9*S.might*lv,col:'#b8c0c8'});
@@ -2676,7 +2679,8 @@ function usePower(){if(mode!=='play'||!G||P.down)return;if(mpGuest()){if(MP.hook
  else usePower2(pw,A,lv)}
 // ================= the celebrity crew's powers. Built from the same pieces as the weapons
 // (bolts, pools, dynamite, pulses, zaps, beams) so co-op guests see them without new netcode.
-function shout(pl,v,col){if(!G)return;(G.shouts||(G.shouts=[])).push({x:pl.x,y:pl.y-52,v,l:1.6,m:1.6,col:col||'#fff0c0'});if(G.shouts.length>8)G.shouts.shift()}
+const POWK=Object.keys(POWERS);
+function shout(pl,v,col){if(!G)return;(G.shouts||(G.shouts=[])).push({x:pl.x,y:pl.y-52,v,l:1.6,m:1.6,col:col||'#fff0c0'});if(G.shouts.length>8)G.shouts.shift();if(MP.on&&MP.host&&POWK.includes(pl.power))G.fx.push({k:'say',x:pl.x,y:pl.y-52,r:POWK.indexOf(pl.power),l:1.6,m:1.6})}
 const POWSAY={raw:'IT’S RAW!',manager:'Can I speak to your MANAGER?!',breath:'You’re breathtaking!',shake:'Shake it off!',roundhouse:'ROUNDHOUSE!',sigma:'*mewing*',truck:'Full Self-Driving (beta)',scooter:'Delivered in 60!',ball:'I choose you!',hold:'Hold my beer.',trees:'Happy little trees.',vats:'V.A.T.S.',data:'Totally consensual.',prime:'Prime Air!',nuke:'GLORIOUS!',blades:'BOY!',coil:'Alternating current!',hole:'Brief history of you.',gpu:'The more you buy…',slipper:'Come here, you!',zoomies:'*zoomies*'};
 function zapPts(x0,y0,x,y){const pts=[];let px=x0,py=y0;for(let i=0;i<7;i++){pts.push([px,py]);px+=(x-px)/(7-i)+rr(-10,10);py+=(y-py)/(7-i)+rr(-10,10)}pts.push([x,y]);return pts}
 function enemiesNear(x,y,r){const out=[];for(const e of G.enemies){if(e.dead||e.pod)continue;const dx=e.x-x,dy=e.y-y;if(dx*dx+dy*dy<r*r)out.push(e)}return out}
@@ -2714,7 +2718,7 @@ function updAct(dt){for(const pl of G.players){if(pl.gone||pl.down||!(pl.actT>0)
  use(G.me);HSRC=''}
 function rideMul(pl){const rd=RIDE[pl.power];return rd&&pl.actT>0&&!pl.down?rd.spd:1}
 // ---- drawing the timed powers
-function drawCyber(pl){const tg=Math.atan2(pl.dy||0,pl.dx||pl.face||1);if(pl.ca===undefined)pl.ca=tg;pl.ca+=angD(tg,pl.ca)*.25;const a=pl.ca,L=28,Wd=13;
+function drawCyber(pl){let tg=Math.atan2(pl.dy||0,pl.dx||pl.face||1);if(mpGuest()&&!pl.loc){const mx=pl.x-(pl.lx===undefined?pl.x:pl.lx),my=pl.y-(pl.ly===undefined?pl.y:pl.ly);pl.lx=pl.x;pl.ly=pl.y;if(Math.hypot(mx,my)>.4)pl.ch=Math.atan2(my,mx);tg=pl.ch===undefined?(pl.face<0?Math.PI:0):pl.ch}if(pl.ca===undefined)pl.ca=tg;pl.ca+=angD(tg,pl.ca)*.25;const a=pl.ca,L=28,Wd=13;
  ctx.save();ctx.translate(pl.x+2,pl.y+5);ctx.rotate(a);ctx.globalAlpha=.45;ctx.fillStyle='#000';ctx.fillRect(-L,-Wd,L*2,Wd*2);ctx.restore();
  ctx.save();ctx.translate(pl.x,pl.y-6);ctx.rotate(a);ctx.fillStyle='#0a0a0a';for(const sx of[-L*.6,L*.55])for(const sy of[-Wd-1.5,Wd-1.5])ctx.fillRect(sx-5,sy,10,3);
  ctx.beginPath();ctx.moveTo(-L,-Wd);ctx.lineTo(L-4,-Wd);ctx.lineTo(L,-Wd+3);ctx.lineTo(L,Wd-3);ctx.lineTo(L-4,Wd);ctx.lineTo(-L,Wd);ctx.closePath();ctx.fillStyle='#8a8e96';ctx.fill();
@@ -2731,7 +2735,7 @@ function drawBlades(pl){const n=2,r=62*(pl.S?pl.S.area:1),sp=TT*11;for(let i=0;i
   ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.fillStyle='#ffd0a0';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(4,0);ctx.lineTo(0,5);ctx.lineTo(-3,0);ctx.closePath();ctx.fill();ctx.restore();
   ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.6;ctx.drawImage(glowSpr('#ff7a2a'),x-18,y-18,36,36);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   if(R()<.4)G.parts.push({x,y,vx:rr(-30,30),vy:rr(-60,-10),l:.35,m:.35,col:R()<.5?'#ff9a3a':'#ffd060',s:rr(1.5,3),n:0})}}
-function drawShouts(){if(!G.shouts||!G.shouts.length)return;ctx.font='900 9px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';
+function drawShouts(){for(const f of G.fx)if(f.k==='say'&&f.net&&!f.done){f.done=1;const k=POWK[f.r];if(!k||!POWSAY[k])continue;(G.shouts||(G.shouts=[])).push({x:f.x,y:f.y,v:POWSAY[k],l:f.l,m:f.m||1.6,col:POWERS[k].col})}if(!G.shouts||!G.shouts.length)return;ctx.font='900 9px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';
  for(const s of G.shouts){const u=1-s.l/s.m,y=s.y-u*14,a=clamp(s.l*1.5,0,1)*clamp(u*8,0,1);ctx.globalAlpha=a;ctx.strokeText(s.v,s.x,y);ctx.fillStyle=s.col;ctx.fillText(s.v,s.x,y)}ctx.globalAlpha=1}
 function updHole(p,dt){const r2=p.R*p.R;for(const e of near(p.x,p.y,p.R)){if(e.dead||e.pod)continue;const dx=p.x-e.x,dy=p.y-e.y,d2=dx*dx+dy*dy;if(d2>r2||d2<4)continue;const d=Math.sqrt(d2),k=(e.boss||e.reaper?.15:e.elite?.4:1)*(1-d/p.R)*260*dt;e.x+=dx/d*Math.min(k,d);e.y+=dy/d*Math.min(k,d)}
  p.tk-=dt;if(p.tk<=0){p.tk=.25;areaDmg(p.x,p.y,46,p.dmg,0)}if(R()<.6)G.parts.push({x:p.x+rr(-p.R,p.R)*.7,y:p.y+rr(-p.R,p.R)*.5,vx:0,vy:0,l:.5,m:.5,col:R()<.5?'#a87aff':'#e0c8ff',s:rr(1.5,3),n:0,sink:p})}
@@ -3222,7 +3226,15 @@ function thumbSpot(M){if(M.city){const L=cityLayout();return[L.start[0]+40,L.sta
 function makeThumb(i){const sm=SV.map,cx=cam.x,cy=cam.y,M=MAPS[i],z0=ZOOM;SV.map=i;const p=thumbSpot(M);cam.x=p[0];cam.y=p[1];SNAP=1;ZOOM=BASEZOOM*(M.fixed?.62:.72);VW=W/ZOOM;VH=H/ZOOM;CCMAX=Math.max(CCMAX,(Math.ceil(VW/CH)+3)*(Math.ceil(VH/CH)+3)+2);
  try{render();const cw=cv.width,chh=cv.height,sw=Math.min(cw,chh*1.6)*.96,sh=sw/1.6,t=mk(480,300),g=t.getContext('2d');g.filter='brightness(1.45) contrast(1.08) saturate(1.15)';g.drawImage(cv,(cw-sw)/2,(chh-sh)/2,sw,sh,0,0,480,300);THUMB[i]=t.toDataURL('image/jpeg',.84);for(const el of [$('mt'+i),$('cmt'+i)])if(el)el.style.backgroundImage=`url(${THUMB[i]})`}catch(e){console.error(e)}
  SNAP=0;SV.map=sm;cam.x=cx;cam.y=cy;ZOOM=z0;VW=W/ZOOM;VH=H/ZOOM}
-function toTitle(){mode='title';G=null;clearBlood();AT.x=cam.x;AT.y=cam.y;TRm=traits();$('tCoins').textContent=SV.coins;const C=CHARS[SV.char],pw=POWERS[C.power];$('tPort').src=heroPortrait(SV.char,112).url;$('tForm').textContent=C.name;$('tPow').textContent=(myLook().title?'“'+myLook().title+'”':C.title)+' · '+pw.name;renderPoster();show('title');if(BFSHOW)showWelcome();$('tNote').textContent=REFUND?'Old upgrades refunded: +'+REFUND+' gold to spend on your crew':'';REFUND=0}
+// ================= version: shown on the title screen; version.json on the site says what is live.
+// Releasing: bump APP_V here, "v" in version.json and V in sw.js together (see CLAUDE.md).
+const APP_V='2026.12.05-2';let VERCHK=0,VERNEW='';
+function verPaint(){const t=$('tVerTxt'),b=$('tUpd');if(!t)return;t.textContent='v'+APP_V+(VERNEW?'':VERCHK>1?' · up to date':'');b.hidden=!VERNEW;if(VERNEW)b.textContent='v'+VERNEW+' is out · tap to update'}
+function verCheck(force){const now=Date.now();if(!force&&now-VERCHK<5*60e3)return;VERCHK=now;if(location.protocol==='file:'){verPaint();return}
+ fetch('version.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const v=j&&typeof j.v==='string'?j.v:'';VERNEW=v&&v>APP_V?v:'';verPaint()}).catch(()=>verPaint())}
+async function verUpdate(){const b=$('tUpd');if(b){b.textContent='Updating…';b.disabled=true}try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.update().catch(()=>{})}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}location.reload()}
+addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='title')verCheck()});
+function toTitle(){mode='title';verPaint();verCheck();G=null;clearBlood();AT.x=cam.x;AT.y=cam.y;TRm=traits();$('tCoins').textContent=SV.coins;const C=CHARS[SV.char],pw=POWERS[C.power];$('tPort').src=heroPortrait(SV.char,112).url;$('tForm').textContent=C.name;$('tPow').textContent=(myLook().title?'“'+myLook().title+'”':C.title)+' · '+pw.name;renderPoster();show('title');if(BFSHOW)showWelcome();$('tNote').textContent=REFUND?'Old upgrades refunded: +'+REFUND+' gold to spend on your crew':'';REFUND=0}
 function openMaps(){mode='maps';renderMaps();show('maps')}
 let VIEWMAP=0;
 function renderMaps(){const L=$('mapList');L.innerHTML='';$('mCoins').textContent=SV.coins;
@@ -4228,7 +4240,7 @@ $('shClose').onclick=()=>{SHEET=null;renderShop()};$('rRoster').onclick=()=>{SHE
 $('stage').onclick=$('statC').onclick=()=>{if(!SV.chars[LOOK].own)return;SHEET='st';sfx('pop');renderShop()};
 $('lReroll').onclick=()=>{if(P.rerolls>0){P.rerolls--;if(P.rt){P.rt.rrLv++;P.rt.rrTot=(P.rt.rrTot||0)+1}openLevelUp()}};$('lSkip').onclick=()=>{if(mode!=='lvl')return;clearTimeout(LVTO);P.pending--;afterModal()};
 $('chest').onclick=()=>chestTap();
-$('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();kinoInteract()});$('powBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();usePower()});$('pRes').onclick=togglePause;
+$('tUpd').onclick=verUpdate;$('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();kinoInteract()});$('powBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();usePower()});$('pRes').onclick=togglePause;
 $('pNums').onclick=()=>{SV.nums=SV.nums?0:1;save();$('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off')};
 $('pSnd').onclick=()=>{SV.snd=SV.snd?0:1;save();$('pSnd').textContent='Sound: '+(SV.snd?'on':'off')};
 $('pMus').onclick=()=>{SV.mus=SV.mus===0?1:0;save();$('pMus').textContent='Music: '+(SV.mus===0?'off':'on')};

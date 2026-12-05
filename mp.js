@@ -866,7 +866,7 @@ function hostApplyPick(from, d) {
 // ---------------------------------------------------------------- wire format
 // ids
 const ETYPE = Object.keys(ETYPES);
-const PKIND = ['bolt', 'shard', 'arc', 'pulse', 'pool', 'ray', 'dyn', 'btl', 'ice', 'storm'];
+const PKIND = ['bolt', 'shard', 'arc', 'pulse', 'pool', 'ray', 'dyn', 'btl', 'ice', 'storm', 'msh'];
 const FXK = ['nova', 'zap', 'beam', 'lash', 'muzzle'];
 const PICKK = ['coin', 'heal', 'magnet', 'bomb', 'chest', 'insta', 'rapid', 'invuln', 'oil'];
 const CARKEYS = typeof CARK !== 'undefined' ? Object.keys(CARK) : ['sedan'];
@@ -970,6 +970,14 @@ function writeSnap(pl) {
     u8((p.evo ? 1 : 0) | (p.k2 > .9 ? 2 : 0));
     nP++;
     if (o > buf.byteLength - 4096) break;
+  }
+  // the Marshal's and the Reaper's shots, so guests can dodge them too
+  if (G.mshots) for (const b of G.mshots) {
+    if (b.dead || !vis(b.x, b.y) || o > buf.byteLength - 4096) continue;
+    u8(PKIND.length - 1); rx(b.x); ry(b.y);
+    i16(Math.round(b.vx / 8)); i16(Math.round(b.vy / 8));
+    u8(b.big ? 1 : 0); u8(0); u8(Math.min(255, Math.round(Math.max(0, b.l) * 20))); u8(0);
+    nP++;
   }
   DV.setUint16(pAt, nP);
   // short-lived effects, so guests see novas, beams and whip arcs
@@ -1389,7 +1397,9 @@ function applySnap(dt) {
 
   // other riders' shots: keep ours (predicted) and replace theirs
   G.projs = G.projs.filter(p => p.o === pl.pid && !p.dead);
+  G.mshots = s.projs.filter(p => p.k === 'msh').map(p => ({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, l: p.life, big: p.r ? 1 : 0, col: p.r ? '#a87aff' : null }));
   for (const p of s.projs) {
+    if (p.k === 'msh') continue;
     G.projs.push({
       k: p.k, x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r, R: p.R, life: p.life, ml: Math.max(p.life, .1),
       dmg: 0, pierce: 0, hit: new Set(), col: p.k === 'shard' ? '#bfe8ff' : '#ffd07a', evo: p.evo, k2: p.k2, o: -1, rot: 0, sd: 0,

@@ -512,6 +512,40 @@ h2.ser{font-size:18px}
 .lvc .card.gone{animation:cGone .26s ease-in both}
 @keyframes cGone{to{opacity:0;transform:translateY(10px) scale(.92)}}
 @media (prefers-reduced-motion:reduce){.lvc .card,.lvc .cfa,.lvc .cfa::after,.lvc .cbk,.lvc .fx{animation:none!important}}
+
+/* ===== strongbox: a loot reveal, nothing to pick */
+#chest.loot{cursor:pointer}
+.lootw{position:relative;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 6px}
+.lrays{position:absolute;left:50%;top:38%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;z-index:-1;
+ background:repeating-conic-gradient(from 0deg,rgba(255,207,106,.16) 0 9deg,transparent 9deg 22deg);-webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%);
+ animation:lrIn .6s ease-out both,lrSpin 18s linear infinite}
+#chest.awk .lrays{background:repeating-conic-gradient(from 0deg,rgba(255,180,58,.3) 0 8deg,transparent 8deg 18deg)}
+@keyframes lrIn{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+@keyframes lrSpin{to{rotate:360deg}}
+.lkind{font-size:11px;font-weight:900;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);animation:pop .3s both}
+.ltitle{font-family:Rye,Georgia,serif;font-weight:400;font-size:40px;line-height:1;color:var(--acc);text-shadow:0 0 22px rgba(255,180,58,.55),0 3px 0 rgba(0,0,0,.6);animation:ttPop .55s cubic-bezier(.2,1.6,.4,1) both}
+.ltok{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 12px;margin-top:10px;max-height:52vh;overflow-y:auto;padding:6px}
+.tok{width:96px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;animation:tokIn .5s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(.35s + var(--i)*.18s)}
+@keyframes tokIn{0%{opacity:0;transform:translateY(40px) scale(.2)}100%{opacity:1;transform:none}}
+.tic{position:relative;width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,rgba(255,226,170,.28),rgba(30,20,14,.9) 70%);box-shadow:0 0 0 2px rgba(255,207,106,.6),0 0 22px rgba(255,180,58,.35),0 8px 18px rgba(0,0,0,.5)}
+.tic img{width:46px;height:46px}
+.tn{position:absolute;right:-6px;top:-4px;font-style:normal;font-size:12px;font-weight:900;color:#2a1800;background:var(--acc);border-radius:99px;padding:2px 6px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.tok b{font-size:13px;line-height:1.15;color:var(--ink);text-shadow:0 2px 6px #000}
+.tok small{font-size:11px;font-weight:800;color:var(--acc);min-height:13px}
+.tok.big{width:100%;max-width:300px;gap:6px}
+.tok.big .tic{width:104px;height:104px;box-shadow:0 0 0 3px #ffb43a,0 0 40px rgba(255,180,58,.7),0 10px 24px rgba(0,0,0,.6);animation:awkGlow 1.6s ease-in-out infinite}
+.tok.big .tic img{width:72px;height:72px}
+.tok.big b{font-family:Rye,Georgia,serif;font-weight:400;font-size:22px;color:#ffd27a}
+.tok.big small{font-weight:600;color:#d8ccb8;font-size:12.5px;line-height:1.35}
+.ttag{font-style:normal;font-size:10px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#2a1800;background:#ffb43a;padding:3px 9px;border-radius:99px}
+@keyframes awkGlow{50%{box-shadow:0 0 0 3px #ffd27a,0 0 60px rgba(255,200,90,.9),0 10px 24px rgba(0,0,0,.6)}}
+.lgold{display:flex;align-items:center;gap:8px;font-size:26px;font-weight:900;color:#ffe08a;text-shadow:0 0 16px rgba(255,200,80,.45);opacity:0;transform:scale(.6);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1)}
+.lgold.on{opacity:1;transform:none}.lgold .coin{width:22px;height:22px}
+.lhint{margin-top:14px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);opacity:0;transition:opacity .4s}
+#chest.ready .lhint{opacity:1;animation:hintB 1.6s ease-in-out .4s infinite}
+@keyframes hintB{50%{opacity:.45}}
+#chest.all .tok,#chest.all .lkind,#chest.all .ltitle{animation:none!important;opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.lrays,.tok,.ltitle{animation:none!important}}
 </style>
 </head>
 <body>
@@ -596,10 +630,13 @@ h2.ser{font-size:18px}
   <div class="row"><button class="btn sm" id="lReroll">Reroll</button><button class="btn sm" id="lSkip">Skip</button></div>
 </div></div>
 
-<div id="chest" class="scr dim"><div class="panel">
-  <h2 class="ser" id="chTitle">Golden egg</h2>
-  <div id="chList" class="cards scroll"></div>
-  <div class="row"><button class="btn pri" id="chOk">Collect</button></div>
+<div id="chest" class="scr dim loot" role="button" aria-label="Continue"><div class="lootw">
+  <i class="lrays"></i>
+  <div class="lkind" id="chKind"></div>
+  <h2 class="ltitle" id="chTitle">Strongbox</h2>
+  <div id="chList" class="ltok"></div>
+  <div class="lgold" id="chGold"></div>
+  <div class="lhint" id="chHint">Tap anywhere to continue</div>
 </div></div>
 
 <div id="pause" class="scr dim"><div class="panel">
@@ -2940,11 +2977,28 @@ function openChest(kind){P.st.chest++;const res=[];
  const gold=Math.round(rr(20,50)*(kind===3?4+G.time/150:kind===2?3:1)*S.greed*G.map.gold);P.coins+=gold;refreshStats();
  if(!P.loc){if(MP.hook.chestOut)MP.hook.chestOut(P,kind,res,gold);return}
  showChest(res,gold,evos.length,kind)}
-function showChest(res,gold,awake,kind){if(MP.on)G.pick=1;else mode='chest';
- const L=$('chList');L.innerHTML='';
- for(const r of res){const d=document.createElement('div');d.className='card'+(r.ev?' evo':'');if(r.ev){const d0=WEAP[r.ev.id];d.innerHTML=`<img src="${icon(r.ev.id,true).url}" alt=""><div class="ct"><div class="cnm"><b>${d0.evo.name}</b><span class="lv new">AWAKENED</span></div><div class="cd">${d0.evo.info}</div></div>`}else d.innerHTML=r.html;L.appendChild(d)}
- const d=document.createElement('div');d.className='card';d.innerHTML=`<img src="${icon('gold').url}" alt=""><div class="ct"><div class="cnm"><b>${gold} coins</b></div></div>`;L.appendChild(d);
- $('chTitle').textContent=awake?'Awakening!':kind===3?'House loot':'Strongbox';show('chest');sfx('chest')}
+// A strongbox is a reveal, not a choice: everything in it is already yours.
+// Loot pops out as tokens (repeats of one item stack into one), an awakening
+// gets the spotlight, the coins count up, and a tap anywhere carries on.
+let CHT=[],CHDONE=0,CHAT=0;
+function showChest(res,gold,awake,kind){if(MP.on)G.pick=1;else mode='chest';for(const t of CHT)clearTimeout(t);CHT=[];CHDONE=0;CHAT=performance.now();
+ const L=$('chList'),el=$('chest');L.innerHTML='';el.classList.remove('all','ready','awk');el.classList.toggle('awk',!!awake);
+ const st=[],by={};for(const r of res){if(r.ev){st.push({ev:r.ev});continue}const o=r.o;if(!o)continue;const k=o.t[0]+o.id;if(by[k])by[k].n++;else st.push(by[k]={o,n:1})}
+ let i=0;const add=(html,cls)=>{const d=document.createElement('div');d.className='tok '+(cls||'');d.style.setProperty('--i',i++);d.innerHTML=html;L.appendChild(d);return d};
+ for(const x of st){if(x.ev){const d0=WEAP[x.ev.id];add(`<span class="tic"><img src="${icon(x.ev.id,true).url}" alt=""></span><b>${d0.evo.name}</b><small>${d0.evo.info}</small><i class="ttag">Awakened</i>`,'big');continue}
+  const o=x.o,isW=o.t==='w',d=isW?WEAP[o.id]:PASS[o.id],cur=isW?P.weapons.find(w=>w.id===o.id):P.passives.find(p=>p.id===o.id),lv=cur?cur.lv:0;
+  add(`<span class="tic"><img src="${icon(o.id).url}" alt="">${x.n>1?`<i class="tn">×${x.n}</i>`:''}</span><b>${d.name}</b><small>${lv-x.n<1?'New'+(lv>1?' · Lv '+lv:''):'Lv '+(lv-x.n)+' → '+lv}</small>`)}
+ $('chKind').textContent=awake?'Strongbox':kind===3?'House loot':'Strongbox';$('chTitle').textContent=awake?'Awakening!':st.length>1?'Loot!':'Loot';
+ const n=i,gEl=$('chGold'),tEnd=.35+n*.18;gEl.innerHTML=`<span class="coin"></span><b>+0</b>`;
+ const sndOk=SV.snd&&AC&&AC.state==='running';if(sndOk){const t0=AC.currentTime;for(let j=0;j<n;j++)tone(523*Math.pow(1.122,j),t0+.35+j*.18,.12,'triangle',.05);if(awake){tone(392,t0+.3,.5,'sine',.05);tone(587,t0+.42,.5,'sine',.045);tone(784,t0+.54,.7,'sine',.05)}}
+ // the coins count up once the loot is out
+ CHT.push(setTimeout(()=>{const b=gEl.querySelector('b'),t0=performance.now(),D=Math.min(700,250+gold*2);gEl.classList.add('on');const step=()=>{const f=Math.min(1,(performance.now()-t0)/D),v=Math.round(gold*(1-Math.pow(1-f,3)));b.textContent='+'+v;if(f<1&&!CHDONE)requestAnimationFrame(step);else b.textContent='+'+gold};step();if(sndOk)tone(1046,AC.currentTime+D/1000,.12,'triangle',.04)},tEnd*1000));
+ CHT.push(setTimeout(()=>{el.classList.add('ready');CHDONE=1},(tEnd+.75)*1000));
+ if(MP.on)CHT.push(setTimeout(()=>{if(G&&G.pick&&$('chest').classList.contains('on'))chestTap(1)},4500));
+ show('chest');sfx('chest')}
+function chestTap(force){if(mode!=='chest'&&!(G&&G.pick))return;const el=$('chest');if(!force&&performance.now()-CHAT<250)return;
+ if(!CHDONE&&!force){for(const t of CHT)clearTimeout(t);CHT=[];CHDONE=1;el.classList.add('all','ready');const g=$('chGold');g.classList.add('on');return}
+ for(const t of CHT)clearTimeout(t);CHT=[];afterModal()}
 function togglePause(){if(MP.on&&G){if(G.menu){G.menu=0;show(null)}else{G.menu=1;crewMenu()}return}
  if(mode==='play'){mode='pause';const rows=[['Max HP',Math.round(S.maxHp)],['Might','+'+Math.round((S.might-1)*100)+'%'],['Armor',S.armor],['Regen',S.recovery.toFixed(1)+'/s'],['Cooldown','−'+Math.round((1-S.cd)*100)+'%'],['Area','+'+Math.round((S.area-1)*100)+'%'],['Duration','+'+Math.round((S.duration-1)*100)+'%'],['Amount','+'+S.amount],['Speed','+'+Math.round((S.speed/120-1)*100)+'%'],['Magnet',Math.round(S.magnet)],['Luck','+'+Math.round((S.luck-1)*100)+'%'],['Growth','+'+Math.round((S.growth-1)*100)+'%']];
   $('pStats').innerHTML=rows.map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join('');$('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off');$('pSnd').textContent='Sound: '+(SV.snd?'on':'off');show('pause')}
@@ -3657,7 +3711,7 @@ function drawFog(){if(!ruleOn('fog'))return;ctx.setTransform(DPR,0,0,DPR,0,0);co
 // ================= input
 const keys={};
 addEventListener('pointerdown',()=>{if(mode==='intro')skipIntro()},true);
-addEventListener('keydown',e=>{keys[e.code]=1;unlockAudio();if(mode==='intro'){skipIntro();return}if(e.code==='Escape'||e.code==='KeyP'){if(mode==='play'||mode==='pause')togglePause()}if(mode==='lvl'&&/^Digit[1-4]$/.test(e.code)){const o=P.opts[+e.code.slice(5)-1];if(o)choose(o)}if(e.code==='KeyF'&&!e.repeat)kinoInteract();if((e.code==='Space'||e.code==='KeyE'||e.code==='ShiftLeft'||e.code==='KeyJ')&&!e.repeat)usePower();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
+addEventListener('keydown',e=>{keys[e.code]=1;unlockAudio();if(mode==='intro'){skipIntro();return}if(e.code==='Escape'||e.code==='KeyP'){if(mode==='play'||mode==='pause')togglePause()}if(mode==='lvl'&&/^Digit[1-4]$/.test(e.code)){const c=$('lvlCards').children[+e.code.slice(5)-1];if(c)c.click()}if(mode==='chest'&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')&&!e.repeat){chestTap();return}if(e.code==='KeyF'&&!e.repeat)kinoInteract();if((e.code==='Space'||e.code==='KeyE'||e.code==='ShiftLeft'||e.code==='KeyJ')&&!e.repeat)usePower();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=0});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;if(mode==='play'&&!MP.on)togglePause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')togglePause()});
@@ -3673,7 +3727,7 @@ let SHOPBACK=0;$('sBack').onclick=()=>{if(SHEET){SHEET=null;renderShop();return}
 $('shClose').onclick=()=>{SHEET=null;renderShop()};$('rRoster').onclick=()=>{SHEET='riders';sfx('pop');renderShop()};
 $('stage').onclick=$('statC').onclick=()=>{if(!SV.chars[LOOK].own)return;SHEET='st';sfx('pop');renderShop()};
 $('lReroll').onclick=()=>{if(P.rerolls>0){P.rerolls--;if(P.rt){P.rt.rrLv++;P.rt.rrTot=(P.rt.rrTot||0)+1}openLevelUp()}};$('lSkip').onclick=()=>{if(mode!=='lvl')return;P.pending--;afterModal()};
-$('chOk').onclick=()=>{if(mode==='chest')afterModal()};
+$('chest').onclick=()=>chestTap();
 $('pauseBtn').onclick=togglePause;$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();kinoInteract()});$('powBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();usePower()});$('pRes').onclick=togglePause;
 $('pNums').onclick=()=>{SV.nums=SV.nums?0:1;save();$('pNums').textContent='Damage numbers: '+(SV.nums?'on':'off')};
 $('pSnd').onclick=()=>{SV.snd=SV.snd?0:1;save();$('pSnd').textContent='Sound: '+(SV.snd?'on':'off')};

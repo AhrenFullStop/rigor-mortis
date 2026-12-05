@@ -3183,16 +3183,12 @@ function drawFG(M,camx,camy){const A=mapAssets(M),PL=M.pal;ctx.setTransform(DPR,
  const T2=1900;for(const s of A.fg.sil){const sz=320*s.k*ZOOM,x=((s.u-camx*ZOOM*1.8)%T2+T2)%T2-sz,y=((s.v-camy*ZOOM*1.8)%T2+T2)%T2-sz;ctx.globalAlpha=.6;for(let X=x;X<W;X+=T2)for(let Y=y;Y<H;Y+=T2)ctx.drawImage(s.img,X,Y,sz,sz)}ctx.globalAlpha=1}
 function drawHUD(){const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';
  const top=SAFE_T+8,bx=10,bw=W-20;
- rrect(c,bx,top,bw,11,5.5);c.fillStyle='rgba(0,0,0,.55)';c.fill();
- const f=clamp(P.xp/P.xpNext,0,1);if(f>0){const g=c.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,'#3a9aff');g.addColorStop(1,'#9affea');c.fillStyle=g;rrect(c,bx+1.5,top+1.5,Math.max(8,(bw-3)*f),8,4);c.fill()}
- c.font='900 10px '+FONT;c.textAlign='right';c.textBaseline='middle';c.fillStyle='#fff';c.fillText('LV '+P.lv,bx+bw-7,top+6);
-const maxX=W/2-52;let x=bx,y=top+17;for(const w of P.weapons){if(x+25>maxX){x=bx;y+=34}c.drawImage(icon(w.id,w.evo).c,x,y,25,25);const lv=w.lv;if(lv>8){c.font='900 9px '+FONT;c.textAlign='left';c.fillStyle=w.evo?'#ffd36b':'#9affea';c.fillText('Lv'+lv,x,y+30)}else for(let i=0;i<8;i++){c.fillStyle=i<lv?(w.evo?'#ffd36b':'#9affea'):'rgba(255,255,255,.18)';c.fillRect(x+1+i*3,y+27,2,2.5)}x+=28}
+ // level and experience live on your rider card (right column), not in a bar across the top
+ c.textBaseline='middle';
+const maxX=W/2-52;let x=bx,y=top+4;for(const w of P.weapons){if(x+25>maxX){x=bx;y+=34}c.drawImage(icon(w.id,w.evo).c,x,y,25,25);const lv=w.lv;if(lv>8){c.font='900 9px '+FONT;c.textAlign='left';c.fillStyle=w.evo?'#ffd36b':'#9affea';c.fillText('Lv'+lv,x,y+30)}else for(let i=0;i<8;i++){c.fillStyle=i<lv?(w.evo?'#ffd36b':'#9affea'):'rgba(255,255,255,.18)';c.fillRect(x+1+i*3,y+27,2,2.5)}x+=28}
  x=bx;y+=33;for(const p of P.passives){if(x+19>maxX){x=bx;y+=22}c.drawImage(icon(p.id).c,x,y,19,19);x+=22}G.hudY=y+24;
  const ry=SV.mini!==0?top+164:top+56;G.hudR=ry;
- if(G.players.length<2){c.textAlign='right';c.font='800 13px '+FONT;const rx=W-12;
- c.fillStyle='#ffe08a';c.fillText(Math.floor(P.coins),rx,ry+16);c.drawImage(PK.coin,rx-c.measureText(Math.floor(P.coins)+'').width-20,ry+7,18,18);
- c.fillStyle='#dfe8df';c.fillText(G.kills+' kills',rx,ry+34)}
- if(G.players.length>1)drawCrewHUD(c,top);
+ drawCrewHUD(c,top);
  if(G.map.fixed)(G.map.cave?mineHUD:G.map.city?cityHUD:kinoHUD)(c,top);
  if(SV.mini!==0)try{drawMini(c)}catch(e){}
  if(G.mar){const m=G.mar,bw2=Math.min(420,W-40),x2=(W-bw2)/2,y2=H-30-((SAFE_T>0)?20:0)-(G.boss&&!G.boss.dead?34:0);c.font='800 12px '+FONT;c.textAlign='center';c.fillStyle='#9affc8';c.fillText(m.st==='leave'?'The Marshal rides on':'The Marshal · leaves in '+Math.ceil(Math.max(0,m.life))+'s',W/2,y2-10);rrect(c,x2,y2,bw2,9,4.5);c.fillStyle='rgba(0,0,0,.6)';c.fill();rrect(c,x2+1.5,y2+1.5,Math.max(6,(bw2-3)*clamp(m.life/m.ml,0,1)),6,3);c.fillStyle='#3aff9a';c.fill()}
@@ -3387,7 +3383,7 @@ function makeThumb(i){const sm=SV.map,cx=cam.x,cy=cam.y,M=MAPS[i],z0=ZOOM;SV.map
  SNAP=0;SV.map=sm;cam.x=cx;cam.y=cy;ZOOM=z0;VW=W/ZOOM;VH=H/ZOOM}
 // ================= version: shown on the title screen; version.json on the site says what is live.
 // Releasing: bump APP_V here, "v" in version.json and V in sw.js together (see CLAUDE.md).
-const APP_V='2026.12.05-5';let VERCHK=0,VERNEW='';
+const APP_V='2026.12.05-6';let VERCHK=0,VERNEW='';
 function verPaint(){const t=$('tVerTxt'),b=$('tUpd');if(!t)return;t.textContent='v'+APP_V+(VERNEW?'':VERCHK>1?' · up to date':'');b.hidden=!VERNEW;if(VERNEW)b.textContent='v'+VERNEW+' is out · tap to update'}
 function verCheck(force){const now=Date.now();if(!force&&now-VERCHK<5*60e3)return;VERCHK=now;if(location.protocol==='file:'){verPaint();return}
  fetch('version.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const v=j&&typeof j.v==='string'?j.v:'';VERNEW=v&&v>APP_V?v:'';verPaint()}).catch(()=>verPaint())}
@@ -4638,8 +4634,8 @@ function drawCrewHUD(c,top){
   c.font='800 10px '+FONT;c.fillStyle='#ffe08a';const cs=String(Math.floor(pl.coins||0));c.fillText(cs,x+w-6,y+28);
   c.drawImage(PK.coin,x+w-6-c.measureText(cs).width-12,y+22.5,11,11);
   y+=h+4}
- c.textAlign='right';c.font='800 11px '+FONT;c.fillStyle='#dfe8df';c.fillText(G.kills+' posse kills',W-12,y+5);
- if(G.pick){c.textAlign='center';c.font='900 10px '+FONT;c.fillStyle='rgba(255,207,106,.85)';c.fillText('the run goes on while you pick',W/2,H-28-(window.innerHeight?0:0))}}
+ c.textAlign='right';c.font='800 11px '+FONT;c.fillStyle='#dfe8df';c.fillText(G.kills+(rows.length>1?' posse kills':' kills'),W-12,y+5);
+ if(G.pick&&G.players.length>1){c.textAlign='center';c.font='900 10px '+FONT;c.fillStyle='rgba(255,207,106,.85)';c.fillText('the run goes on while you pick',W/2,H-28-(window.innerHeight?0:0))}}
 // In co-op the pause button cannot freeze other people's game, so it opens a
 // menu instead and the party keeps riding behind it.
 function crewMenu(){const rows=[['Riders',G.players.filter(p=>!p.gone).length],['Lobby',MP.code||'-'],['Survived',fmtT(G.time)],['Level',P.lv],['Kills',G.kills]];
